@@ -21,7 +21,7 @@ from generate_flowchart_a4 import FULL_START, METRICS_END, SCHEMES  # noqa: E402
 TEMPLATE = Path(__file__).with_name("backtest_preview_template.html")
 OUT_HTML = ROOT / "docs" / "backtest_preview.html"
 CAPITAL = 1_000_000.0
-STRATEGIES = ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_DUAL")
+STRATEGIES = ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER")
 
 
 def _yen(s: pd.Series) -> list[int]:
@@ -47,16 +47,16 @@ def build_payload() -> dict:
             "trades": r.trades_per_year(),
         })
 
-    # Reference: original 3/6/12M dual-slice 50% cap
-    bm_old = bt.Params(signal_type="comp", horizons=(63, 126, 252), max_weight=0.50, rebalance_mode="dual_slice")
-    r_old = bt.run(m, bm_old, FULL_START, METRICS_END, CAPITAL)
-    curves["BM_OLD"] = r_old.equity
+    # Reference: legacy V1 (MAC 10/30 + Donchian 20/10, 50% cap)
+    v1_p = bt.make_preset_params("V1_STD")
+    r_v1 = bt.run(m, v1_p, FULL_START, METRICS_END, CAPITAL)
+    curves["V1_STD"] = r_v1.equity
     final.append({
-        "key": "BM_OLD",
-        "cagr": r_old.cagr(),
-        "maxdd": r_old.maxdd(),
-        "value": r_old.final_after_tax,
-        "trades": r_old.trades_per_year(),
+        "key": "V1_STD",
+        "cagr": r_v1.cagr(),
+        "maxdd": r_v1.maxdd(),
+        "value": r_v1.final_after_tax,
+        "trades": r_v1.trades_per_year(),
     })
 
     # Benchmark: Buy & Hold 100% 2038

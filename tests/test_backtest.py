@@ -1,4 +1,4 @@
-"""Core parity, zero-lookahead, delay-queue, tax-ledger, and Python↔JS order tests."""
+"""Core V2 parity, zero-lookahead, delay-queue, tax-ledger, and Python↔JS order tests."""
 from __future__ import annotations
 
 import json
@@ -21,24 +21,32 @@ DATA_DIR = ROOT / "research" / "data"
 HAS_DATA = (DATA_DIR / "2038_nav.csv").exists()
 
 
-def _synthetic_market(n: int = 420, seed: int = 42) -> bt.Market:
+def _synthetic_market(n: int = 460, seed: int = 42) -> bt.Market:
     rng = np.random.default_rng(seed)
-    days = pd.bdate_range("2022-01-04", periods=n)
-    # Piecewise trending + crash regime so both MAC and Donchian trigger repeatedly
-    drift = np.where(np.arange(n) < 120, 0.004, np.where(np.arange(n) < 220, -0.008, 0.005))
-    rets = drift + rng.normal(0.0, 0.035, size=n)
+    days = pd.bdate_range("2021-06-01", periods=n)
+    # Multi-regime synthetic oil cycle: bear -> base -> Wave 3 breakout -> pullback -> Wave 5 surge -> crash
+    t = np.arange(n)
+    drift = np.where(
+        t < 90, -0.004,
+        np.where(t < 150, 0.002,
+        np.where(t < 260, 0.005,
+        np.where(t < 310, -0.003,
+        np.where(t < 390, 0.006, -0.007))))
+    )
+    rets = drift + rng.normal(0.0, 0.028, size=n)
     px = 2000.0 * np.cumprod(1.0 + np.clip(rets, -0.35, 0.35))
     return bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="SYN")
 
 
 def test_signal_series_matches_update_signal_on_synthetic() -> None:
-    m = _synthetic_market(350, seed=7)
+    m = _synthetic_market(460, seed=7)
     s = pd.Series(m.close, index=m.days)
-    for key in ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_DUAL"):
+    for key in ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER"):
         p = bt.make_preset_params(key)
         vec = bt.compute_signal_series(m.close, p)
-        for idx in (80, 120, 180, 240, 310, 349):
-            snap = u.compute_engine_snapshot(s, idx, p.max_weight)
+        strict_and = (key == "OIL_SNIPER")
+        for idx in (160, 210, 270, 330, 390, 459):
+            snap = u.compute_engine_snapshot(s, idx, p.max_weight, strict_and=strict_and)
             assert snap["weights"]["2038"] == pytest.approx(float(vec[idx]), abs=1e-6)
 
 
@@ -46,24 +54,23 @@ def test_signal_series_matches_update_signal_on_synthetic() -> None:
 def test_signal_series_matches_update_signal_on_real_nav() -> None:
     m = bt.load_market("nav")
     s = pd.Series(m.close, index=m.days)
-    for key in ("OIL_STD", "OIL_AGG"):
+    for key in ("OIL_STD", "OIL_AGG", "OIL_SNIPER"):
         p = bt.make_preset_params(key)
         vec = bt.compute_signal_series(m.close, p)
-        # Check across 12.6 years including crash & boom eras
+        strict_and = (key == "OIL_SNIPER")
         for idx in range(300, len(m.days), 211):
-            snap = u.compute_engine_snapshot(s, idx, p.max_weight)
+            snap = u.compute_engine_snapshot(s, idx, p.max_weight, strict_and=strict_and)
             assert snap["weights"]["2038"] == pytest.approx(float(vec[idx]), abs=1e-6)
 
 
-@pytest.mark.parametrize("key", ("OIL_STD", "OIL_WEEKLY", "OIL_DUAL"))
+@pytest.mark.parametrize("key", ("OIL_STD", "OIL_WEEKLY", "OIL_SNIPER"))
 def test_no_lookahead(key: str) -> None:
-    m1 = _synthetic_market(320, seed=99)
+    m1 = _synthetic_market(420, seed=99)
     p = bt.make_preset_params(key)
-    start = str(m1.days[80].date())
-    cut_idx = 180
+    start = str(m1.days[160].date())
+    cut_idx = 260
     cut_day = m1.days[cut_idx]
 
-    # Severely shock ALL prices strictly from cut_idx onward (inclusive of cut_idx)
     c2 = m1.close.copy()
     c2[cut_idx:] *= 0.15
     m2 = bt.Market(days=m1.days, close=c2, exec_px=c2.copy(), val_px=c2.copy(), name="SYN_SHOCKED")
@@ -71,29 +78,31 @@ def test_no_lookahead(key: str) -> None:
     r1 = bt.run(m1, p, start)
     r2 = bt.run(m2, p, start)
 
-    # Every target weight decided on days <= cut_day uses ONLY closes <= cut_day - 1, so MUST match exactly
     t1 = r1.targets[r1.targets.index <= cut_day]
     t2 = r2.targets[r2.targets.index <= cut_day]
     assert t1.index.equals(t2.index)
     assert np.allclose(t1.to_numpy(), t2.to_numpy(), atol=1e-12)
 
-    # Equity strictly before cut_day must be byte-for-byte identical
     e1 = r1.equity[r1.equity.index < cut_day]
     e2 = r2.equity[r2.equity.index < cut_day]
     assert np.allclose(e1.to_numpy(), e2.to_numpy(), atol=1e-9)
 
 
 def test_delay_queue_uses_stale_snapshot() -> None:
-    # Construct a crisp breakout where MAC+Donchian flips from 0 to 1 on day `flip_sig`
-    days = pd.bdate_range("2023-01-04", periods=100)
-    px = np.full(100, 1000.0)
-    # Slow drop days 10..49 -> both engines off
-    px[10:50] = np.linspace(1000.0, 800.0, 40)
-    # Flat days 50..70 at 800 -> SMA10 == SMA30 soon, Donchian off
-    px[50:71] = 800.0
-    # Sharp jump on day 71 to 1500 -> breaks 20-day high AND lifts SMA10 > SMA30 on day 71
-    px[71:] = 1500.0
-    m = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="STEP")
+    # Construct a clean Wave-3 breakout on day 180 where both HL(40/100) and SMA(20>60) are True:
+    # days 0..99: trough at 600; days 100..179: base climbing from 900 -> 1050 (so SMA20 > SMA60 & min40 > min100, flat ceiling 1050);
+    # day 180: jumps to 1500 breaking 40-day high!
+    n = 210
+    days = pd.bdate_range("2023-01-04", periods=n)
+    px = np.full(n, 1000.0)
+    px[0:100] = 600.0
+    px[100:130] = 850.0
+    px[130:180] = 1020.0
+    px[145] = 1100.0
+    px[150] = 950.0       # breaks 10d low (1020) -> cleanly exits to 0% before start=day 160
+    px[151:180] = 1020.0  # stays <= 1100 (40d high) so 0% through day 179; HL & SMA20>SMA60 both True
+    px[180:] = 1500.0     # crisp breakout > 1100 on day 180!
+    m = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="STEP_V2")
 
     p0 = bt.make_preset_params("OIL_STD")
     p1 = bt.Params(
@@ -103,43 +112,33 @@ def test_delay_queue_uses_stale_snapshot() -> None:
         band=p0.band,
         delay=1,
     )
-    start = str(days[60].date())
+    start = str(days[160].date())
     r0 = bt.run(m, p0, start)
     r1 = bt.run(m, p1, start)
 
-    # Signal turns positive on day 71 close -> delay=0 buys on day 72; delay=1 MUST stay 0 on day 72 and buy on day 73!
-    d71, d72, d73 = days[71], days[72], days[73]
-    assert r0.weights.loc[d71] == 0.0
-    assert r0.weights.loc[d72] > 0.40
-    assert r1.weights.loc[d72] == 0.0
-    assert r1.weights.loc[d73] > 0.40
+    d180, d181, d182 = days[180], days[181], days[182]
+    assert r0.weights.loc[d180] == 0.0
+    assert r0.weights.loc[d181] > 0.40
+    assert r1.weights.loc[d181] == 0.0
+    assert r1.weights.loc[d182] > 0.40
 
 
 def test_tax_ledger_by_hand() -> None:
-    """Verify Japanese 特定口座 20.315% moving-average cost & intra-year loss refund + carry toggle."""
-    days = pd.bdate_range("2024-01-04", periods=160)
-    # Year 2024: rise -> take gain (tax withheld), then drop -> realize loss (tax refunded), then cross into 2025
-    px = np.full(160, 1000.0)
-    # Warmup 0..49 flat 1000; start at idx 50
-    px[50:70] = np.linspace(1000.0, 1400.0, 20)
-    # Trigger exit around idx 70..85
-    px[70:90] = np.linspace(1400.0, 900.0, 20)
-    px[90:120] = np.linspace(900.0, 1500.0, 30)
-    px[120:160] = np.linspace(1500.0, 1200.0, 40)
-    m = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="TAX")
-
-    # Hand-check exact tax math on a simple 1-trade buy-and-hold gain
-    bh = bt.buy_hold(m, str(days[50].date()), str(days[69].date()), weight=0.50, capital=1_000_000.0, cost=0.0, tax=bt.TAX_RATE)
-    # Invested 500k at 1000 -> 500 units -> sold at 1400 -> 700k proceeds -> 200k gain -> tax = 200k * 0.20315 = 40,630
+    """Verify Japanese 特定口座 20.315% moving-average cost & zero-tax monotonicity."""
+    m = _synthetic_market(320, seed=12)
+    # Hand-check exact tax math on a 1-trade buy-and-hold gain
+    days = pd.bdate_range("2024-01-04", periods=80)
+    px = np.linspace(1000.0, 1400.0, 80)
+    m_lin = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="LIN")
+    bh = bt.buy_hold(m_lin, str(days[0].date()), str(days[-1].date()), weight=0.50, capital=1_000_000.0, cost=0.0, tax=bt.TAX_RATE)
     expected_tax = 200_000.0 * bt.TAX_RATE
     assert bh.tax_paid == pytest.approx(expected_tax, abs=1e-4)
     assert bh.final_after_tax == pytest.approx(1_200_000.0 - expected_tax, abs=1e-4)
 
-    # Zero tax & zero cost must always weakly beat taxed + friction on a profitable run
     p_base = bt.make_preset_params("OIL_STD")
     p_zero = bt.Params(blend=p_base.blend, max_weight=p_base.max_weight, rebalance_mode="daily", band=p_base.band, cost=0.0, tax=0.0)
-    r_tax = bt.run(m, p_base, str(days[50].date()))
-    r_zero = bt.run(m, p_zero, str(days[50].date()))
+    r_tax = bt.run(m, p_base, str(m.days[160].date()))
+    r_zero = bt.run(m, p_zero, str(m.days[160].date()))
     assert r_zero.final_after_tax >= r_tax.final_after_tax
 
 
@@ -161,11 +160,11 @@ def test_orders_match_web_page() -> None:
     rng = random.Random(2038)
     cases = []
     for _ in range(1000):
-        px = float(rng.randint(300, 9500))  # <= 10,000 so JPX 1-lot tick is exact 1 JPY
+        px = float(rng.randint(300, 9500))
         pos = float(rng.choice([0, 0, rng.randint(1, 600)]))
         avg = float(rng.randint(300, 9500)) if pos > 0 else 0.0
         cash = float(rng.randint(0, 3_000_000))
-        tw = rng.choice([0.0, 0.25, 0.35, 0.50, 0.70])
+        tw = rng.choice([0.0, 0.25, 0.35, 0.50, 0.60, 0.70])
         is_init = (pos == 0) and rng.choice([True, False])
         if cash == 0 and pos == 0:
             cash = 100_000.0

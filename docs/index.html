@@ -324,10 +324,10 @@
 
     <div class="preset-row">
       <select id="presetSelect" class="preset-select" aria-label="策略版本">
-        <option value="OIL_STD">方案 2038-Std · 均衡主推 (50%上限 · 双引擎日检)</option>
-        <option value="OIL_AGG">方案 2038-Agg · 进攻高波 (70%上限 · 双引擎日检)</option>
-        <option value="OIL_WEEKLY">方案 2038-W · 周频极简 (50%上限 · 每周一检)</option>
-        <option value="OIL_DUAL">方案 2038-DS · 双切片对照 (50%上限 · 每月1/11日)</option>
+        <option value="OIL_STD">方案 2038-Std · V2 均衡主推 (50%上限 · 大3/5浪双引擎)</option>
+        <option value="OIL_AGG">方案 2038-Agg · V2 进攻高波 (70%上限 · 大3/5浪双引擎)</option>
+        <option value="OIL_WEEKLY">方案 2038-W · V2 周频极简 (50%上限 · 每周一检)</option>
+        <option value="OIL_SNIPER">方案 2038-Sniper · V2 严选狙击 (60%上限 · 双门控交集)</option>
       </select>
     </div>
   </div>
@@ -339,9 +339,10 @@
   <!-- TARGET WEIGHTS & DUAL ENGINE CARD -->
   <div class="card">
     <div class="card-hd">
-      <div class="card-title">🎯 最新目标仓位与双引擎仪表盘</div>
-      <div class="card-hint" id="trancheSummary">50% MAC + 50% Donchian</div>
+      <div class="card-title">🎯 最新目标仓位与大浪仪表盘</div>
+      <div class="card-hint" id="trancheSummary">V2 大3/5浪双引擎</div>
     </div>
+    <div class="nav-strip num" id="waveStageStrip" style="margin-top:0;margin-bottom:8px;font-weight:700;">正在读取周期大浪阶段…</div>
     <div class="alloc-bar num" id="allocBar"></div>
     <div class="target-grid num" id="targetGrid"></div>
     <div class="engine-grid num" id="engineGrid"></div>
@@ -349,7 +350,7 @@
 
     <details class="tranche-details">
       <summary>
-        <span>展开查看历史波动率与切片明细</span>
+        <span>展开查看历史波动率与大浪阈值明细</span>
         <span>▾</span>
       </summary>
       <div id="trancheTables"></div>
@@ -632,21 +633,19 @@
     } else if (st.isRebal) {
       banner.classList.add("rebal");
       const titleTxt = p.mode === "daily"
-        ? `今日双引擎信号切换！目标 ${fmtPct(p.prev_target_weights["2038"], 0)} → ${fmtPct(p.target_weights["2038"], 0)}`
-        : p.mode === "weekly_full"
-          ? "今日为周度调仓日（本周首个交易日）"
-          : `今日为双切片调仓日 · 切片 ${st.tranche}`;
+        ? `今日大浪信号切换！目标 ${fmtPct(p.prev_target_weights["2038"], 0)} → ${fmtPct(p.target_weights["2038"], 0)}`
+        : "今日为周度大浪巡检日（本周首个交易日）";
       $("statusTitle").innerHTML = `<span class="dot green"></span>${titleTxt}`;
       $("statusSub").textContent = "请在 09:15–11:00 JST 核对实时 iNAV 与板价，按下方清单挂指値单";
     } else {
       banner.classList.add("hold");
       const holdTitle = p.mode === "daily"
-        ? `今日双引擎无切换 · 维持 ${fmtPct(p.target_weights["2038"], 0)} 目标不动`
-        : "今日非调仓日 · 保持持仓不动";
+        ? `今日大浪无切换 · 维持 ${fmtPct(p.target_weights["2038"], 0)} 目标不动`
+        : "今日非周度巡检日 · 保持持仓不动";
       $("statusTitle").innerHTML = `<span class="dot blue"></span>${holdTitle}`;
       $("statusSub").textContent = p.mode === "daily"
-        ? "约 92% 交易日无需操作；仅当均线交叉或海龟通道触发时提醒调仓"
-        : `下次调仓：${st.next ? st.next.date : p.next_rebal.next_rebal_date}（还有 ${st.daysUntilNext} 个交易日）`;
+        ? "约 74% 交易日满格空仓、97% 天无需操作；仅确认大3/大5浪或触及离场线时提醒"
+        : `下次巡检：${st.next ? st.next.date : p.next_rebal.next_rebal_date}（还有 ${st.daysUntilNext} 个交易日）`;
     }
 
     $("metaDates").textContent = `东京收盘: ${signalData.last_tokyo_date} | 官方NAV: ${signalData.official_nav_date || "--"}`;
@@ -671,9 +670,19 @@
     // Allocation bar + grid
     const wOil = p.target_weights["2038"] || 0;
     const wCash = p.target_cash;
-    $("trancheSummary").textContent = p.mode === "dual_slice"
-      ? `0.5×切片A + 0.5×切片B（上限 ${fmtPct(p.max_weight, 0)}）`
-      : `50% MAC(10/30) + 50% Donchian(20/10)（上限 ${fmtPct(p.max_weight, 0)}）`;
+    $("trancheSummary").textContent = p.strict_and
+      ? `HL∧SMA 双门控交集 + 40日突破（上限 ${fmtPct(p.max_weight, 0)}）`
+      : `50% 结构HL + 50% 周期SMA + 40日突破（上限 ${fmtPct(p.max_weight, 0)}）`;
+
+    const hl = ind.engine_hl;
+    const ma = ind.engine_ma;
+    const ch = ind.channel;
+    const clx = ind.climax;
+
+    const ws = $("waveStageStrip");
+    ws.className = "nav-strip num" + (clx.active && wOil > 0 ? " warn" : "");
+    ws.innerHTML = `<span>${ind.wave_stage}</span>` +
+      `<span style="font-weight:600;color:#475569">40日突破线 ${ch.high_enter.toLocaleString("en-US")} (${fmtSignedPct(ch.dist_high_pct, 1)}) · 离场L${ch.active_exit_window} ${ch.active_exit_px.toLocaleString("en-US")}</span>`;
 
     let barHtml = "";
     if (wOil > 0.005) barHtml += `<div class="alloc-seg seg-oil" style="width:${(wOil*100).toFixed(1)}%">${wOil >= 0.14 ? `2038 原油2x ${(wOil*100).toFixed(0)}%` : ""}</div>`;
@@ -692,24 +701,24 @@
         <div class="sub">SBI ハイパー預金</div>
       </div>`;
 
-    // Dual-Engine live dashboard
-    const mac = ind.engine_mac;
-    const don = ind.engine_donch;
+    // V2 Wave-3/Wave-5 Dual-Engine Live Dashboard
+    const hlBadge = hl.on ? "持仓中" : hl.gate_on ? "门控亮" : "休眠";
+    const maBadge = ma.on ? "持仓中" : ma.gate_on ? "门控亮" : "休眠";
     $("engineGrid").innerHTML = `
-      <div class="eng-box ${mac.on ? "on" : "off"}">
-        <div class="eng-hd"><span>引擎1 · MAC(10/30)</span><span class="badge ${mac.on ? "on" : "off"}">${mac.on ? "开 · 多头" : "关 · 空仓"}</span></div>
+      <div class="eng-box ${hl.on ? "on" : "off"}">
+        <div class="eng-hd"><span>引擎A·结构HL</span><span class="badge ${hl.on ? "on" : "off"}">${hlBadge}</span></div>
         <div class="eng-kv">
-          SMA10: <strong>${mac.sma_fast.toLocaleString("en-US")}</strong><br>
-          SMA30: <strong>${mac.sma_slow.toLocaleString("en-US")}</strong><br>
-          均线差: <strong>${fmtSignedPct(mac.spread_pct, 1)}</strong>
+          近40日低: <strong>${hl.min_recent.toLocaleString("en-US")}</strong><br>
+          前100日低: <strong>${hl.min_prior.toLocaleString("en-US")}</strong><br>
+          底抬高: <strong>${fmtSignedPct(hl.hl_gap_pct, 1)}</strong> (${hl.gate_on ? "✓抬高" : "✕未抬高"})
         </div>
       </div>
-      <div class="eng-box ${don.on ? "on" : "off"}">
-        <div class="eng-hd"><span>引擎2 · 海龟(20/10)</span><span class="badge ${don.on ? "on" : "off"}">${don.on ? "开 · 持仓" : "关 · 观望"}</span></div>
+      <div class="eng-box ${ma.on ? "on" : "off"}">
+        <div class="eng-hd"><span>引擎B·周期SMA</span><span class="badge ${ma.on ? "on" : "off"}">${maBadge}</span></div>
         <div class="eng-kv">
-          20日高点: <strong>${don.high_enter.toLocaleString("en-US")}</strong> (${fmtSignedPct(don.dist_high_pct, 1)})<br>
-          10日低点: <strong>${don.low_exit.toLocaleString("en-US")}</strong> (${fmtSignedPct(don.dist_low_pct, 1)})<br>
-          触发线: ${don.on ? "跌破10日低离场" : "突破20日高进场"}
+          SMA20: <strong>${ma.sma_fast.toLocaleString("en-US")}</strong><br>
+          SMA60: <strong>${ma.sma_slow.toLocaleString("en-US")}</strong><br>
+          过热率: <strong>${clx.ratio_to_sma60.toFixed(2)}x</strong> ${clx.active ? "🔥切5日止盈" : `(阈值${clx.threshold}x)`}
         </div>
       </div>`;
 
@@ -727,18 +736,18 @@
       const m = tr.metrics["2038"];
       return `<div class="tr-lbl">${title}（信号日 ${tr.signal_date} · 基准价 ${tr.signal_price} 円）</div>
         <table class="tr-table num">
-          <thead><tr><th>1M</th><th>3M</th><th>6M</th><th>RV20</th><th>RV60</th><th>MAC</th><th>海龟</th><th>目标</th></tr></thead>
+          <thead><tr><th>1M</th><th>3M</th><th>6M</th><th>RV20</th><th>结构HL</th><th>周期SMA</th><th>过热率</th><th>目标</th></tr></thead>
           <tbody><tr>
             <td>${fmtSignedPct(m.r21, 1)}</td><td>${fmtSignedPct(m.r63, 1)}</td><td>${fmtSignedPct(m.r126, 1)}</td>
-            <td>${(m.rv20*100).toFixed(0)}%</td><td>${(m.rv60*100).toFixed(0)}%</td>
-            <td>${tr.engine_mac.on ? "开" : "关"}</td><td>${tr.engine_donch.on ? "开" : "关"}</td>
+            <td>${(m.rv20*100).toFixed(0)}%</td>
+            <td>${tr.engine_hl.on ? "持仓" : tr.engine_hl.gate_on ? "待破" : "关"}</td>
+            <td>${tr.engine_ma.on ? "持仓" : tr.engine_ma.gate_on ? "待破" : "关"}</td>
+            <td>${tr.climax.ratio_to_sma60.toFixed(2)}x</td>
             <td><strong>${(tr.weights["2038"]*100).toFixed(1)}%</strong></td>
           </tr></tbody>
         </table>`;
     };
-    $("trancheTables").innerHTML = p.tranche_b
-      ? mkTr("切片 A（上月末收盘，占50%）", p.tranche_a) + mkTr(`切片 B（${signalData.calendar.tranche_b_label}，占50%）`, p.tranche_b)
-      : mkTr(p.mode === "weekly_full" ? "本周锁仓信号" : "最新收盘信号", p.tranche_a);
+    $("trancheTables").innerHTML = mkTr(p.mode === "weekly_full" ? "本周锁仓大浪信号" : "最新收盘大浪信号", p.tranche_a);
 
     // Position inputs
     const chgTxt = lp.chg_1d !== null ? fmtSignedPct(lp.chg_1d, 2) : "涨跌不明";

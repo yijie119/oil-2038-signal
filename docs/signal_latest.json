@@ -1,6 +1,7 @@
 {
-  "schema_version": 1,
-  "generated_at_jst": "2026-12-26 18:43 JST",
+  "schema_version": 2,
+  "strategy_version": "V2_WAVE35",
+  "generated_at_jst": "2026-12-26 19:09 JST",
   "asof_date": "2026-12-26",
   "data_source": "nomura_nav+yahoo_live",
   "last_tokyo_date": "2026-12-25",
@@ -10,10 +11,7 @@
     "today_td_num": 19,
     "is_tse_open_today": false,
     "today_weekday": "周六",
-    "is_tranche_a_day": false,
-    "is_tranche_b_day": false,
-    "is_week_first_day": false,
-    "tranche_b_label": "2026-12 第10交易日收盘 (本月切片B)"
+    "is_week_first_day": false
   },
   "rebal_schedule": {
     "dual_slice": [
@@ -508,10 +506,11 @@
   },
   "presets": {
     "OIL_STD": {
-      "label": "方案 2038-Std · 均衡主推 (50%上限 · 双引擎日检)",
+      "label": "方案 2038-Std · V2 均衡主推 (50%上限 · 大3/5浪双引擎)",
       "short": "2038-Std 均衡",
       "mode": "daily",
       "max_weight": 0.5,
+      "strict_and": false,
       "assets": [
         "2038"
       ],
@@ -523,7 +522,7 @@
         "today_weekday": "周六",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
-        "next_rebal_label": "每日收盘后巡检（仅信号切换时下单）",
+        "next_rebal_label": "每日收盘后巡检（仅大浪信号切换时下单）",
         "trading_days_until_next": 1
       },
       "target_weights": {
@@ -541,20 +540,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2733.5,
-          "sma_slow": 2828.63,
-          "spread_pct": -0.033632,
+        "wave_stage": "🎯 蓄势待发（门控已亮，待破40日高点）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.126089,
-          "dist_low_pct": 0.053244,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
@@ -575,20 +599,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2733.5,
-          "sma_slow": 2828.63,
-          "spread_pct": -0.033632,
+        "wave_stage": "🎯 蓄势待发（门控已亮，待破40日高点）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.126089,
-          "dist_low_pct": 0.053244,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
@@ -602,10 +651,11 @@
       }
     },
     "OIL_AGG": {
-      "label": "方案 2038-Agg · 进攻高波 (70%上限 · 双引擎日检)",
+      "label": "方案 2038-Agg · V2 进攻高波 (70%上限 · 大3/5浪双引擎)",
       "short": "2038-Agg 进攻",
       "mode": "daily",
       "max_weight": 0.7,
+      "strict_and": false,
       "assets": [
         "2038"
       ],
@@ -617,7 +667,7 @@
         "today_weekday": "周六",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
-        "next_rebal_label": "每日收盘后巡检（仅信号切换时下单）",
+        "next_rebal_label": "每日收盘后巡检（仅大浪信号切换时下单）",
         "trading_days_until_next": 1
       },
       "target_weights": {
@@ -635,20 +685,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2733.5,
-          "sma_slow": 2828.63,
-          "spread_pct": -0.033632,
+        "wave_stage": "🎯 蓄势待发（门控已亮，待破40日高点）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.126089,
-          "dist_low_pct": 0.053244,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
@@ -669,20 +744,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2733.5,
-          "sma_slow": 2828.63,
-          "spread_pct": -0.033632,
+        "wave_stage": "🎯 蓄势待发（门控已亮，待破40日高点）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.126089,
-          "dist_low_pct": 0.053244,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
@@ -696,10 +796,11 @@
       }
     },
     "OIL_WEEKLY": {
-      "label": "方案 2038-W · 周频极简 (50%上限 · 每周一检)",
+      "label": "方案 2038-W · V2 周频极简 (50%上限 · 每周一检)",
       "short": "2038-W 周频",
       "mode": "weekly_full",
       "max_weight": 0.5,
+      "strict_and": false,
       "assets": [
         "2038"
       ],
@@ -711,7 +812,7 @@
         "today_weekday": "周六",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
-        "next_rebal_label": "周度调仓（每周首个交易日）",
+        "next_rebal_label": "周度大浪巡检（每周首个东证交易日）",
         "trading_days_until_next": 1
       },
       "target_weights": {
@@ -729,20 +830,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2725.3,
-          "sma_slow": 2870.27,
-          "spread_pct": -0.050506,
+        "wave_stage": "🎯 蓄势待发（门控已亮，待破40日高点）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.105127,
-          "dist_low_pct": 0.078508,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2799.55,
+          "sma_slow": 3214.77,
+          "spread_pct": -0.129159,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2573.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.337709,
+          "dist_exit_pct": 0.078508
+        },
+        "climax": {
+          "sma60": 3214.77,
+          "ratio_to_sma60": 0.8632,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
@@ -763,20 +889,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2733.5,
-          "sma_slow": 2828.63,
-          "spread_pct": -0.033632,
+        "wave_stage": "🎯 蓄势待发（门控已亮，待破40日高点）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.126089,
-          "dist_low_pct": 0.053244,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
@@ -789,11 +940,12 @@
         }
       }
     },
-    "OIL_DUAL": {
-      "label": "方案 2038-DS · 双切片对照 (50%上限 · 每月1/11日)",
-      "short": "2038-DS 双切片",
-      "mode": "dual_slice",
-      "max_weight": 0.5,
+    "OIL_SNIPER": {
+      "label": "方案 2038-Sniper · V2 严选狙击 (60%上限 · 双门控交集)",
+      "short": "2038-Sniper 狙击",
+      "mode": "daily",
+      "max_weight": 0.6,
+      "strict_and": true,
       "assets": [
         "2038"
       ],
@@ -803,10 +955,10 @@
       "next_rebal": {
         "is_tse_open_today": false,
         "today_weekday": "周六",
-        "next_rebal_date": "2027-01-04",
+        "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
-        "next_rebal_label": "切片 A（本月/下月第1交易日）",
-        "trading_days_until_next": 4
+        "next_rebal_label": "每日收盘后巡检（仅大浪信号切换时下单）",
+        "trading_days_until_next": 1
       },
       "target_weights": {
         "2038": 0.0
@@ -816,71 +968,64 @@
       },
       "target_cash": 1.0,
       "tranche_a": {
-        "signal_date": "2026-11-30",
-        "signal_price": 2887.0,
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
         "weights": {
           "2038": 0.0
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2849.1,
-          "sma_slow": 3377.73,
-          "spread_pct": -0.156505,
+        "wave_stage": "🛡️ 空仓休眠（等待周期大浪）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
+          "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
           "high_enter": 4190.0,
-          "low_exit": 2637.0,
-          "dist_high_pct": -0.310979,
-          "dist_low_pct": 0.094805,
-          "on": false
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {
-            "r21": -0.290315,
-            "r63": 0.244397,
-            "r126": 0.118125,
-            "rv20": 1.100629,
-            "rv60": 0.756802
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
           }
         }
       },
-      "tranche_b": {
-        "signal_date": "2026-12-14",
-        "signal_price": 2576.0,
-        "weights": {
-          "2038": 0.0
-        },
-        "cash_weight": 1.0,
-        "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2841.1,
-          "sma_slow": 3007.13,
-          "spread_pct": -0.055213,
-          "on": false
-        },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3198.0,
-          "low_exit": 2660.0,
-          "dist_high_pct": -0.194497,
-          "dist_low_pct": -0.031579,
-          "on": false
-        },
-        "metrics": {
-          "2038": {
-            "r21": -0.149554,
-            "r63": 0.067993,
-            "r126": 0.0,
-            "rv20": 0.64698,
-            "rv60": 0.757773
-          }
-        }
-      },
+      "tranche_b": null,
       "live_indicators": {
         "signal_date": "2026-12-25",
         "signal_price": 2710.0,
@@ -889,20 +1034,45 @@
         },
         "cash_weight": 1.0,
         "strength": 0.0,
-        "engine_mac": {
-          "name": "MAC(10/30)",
-          "sma_fast": 2733.5,
-          "sma_slow": 2828.63,
-          "spread_pct": -0.033632,
+        "wave_stage": "🛡️ 空仓休眠（等待周期大浪）",
+        "engine_hl": {
+          "name": "结构大浪 HL(40/100)",
+          "min_recent": 2573.0,
+          "min_prior": 1825.0,
+          "hl_gap_pct": 0.409863,
+          "gate_on": true,
           "on": false
         },
-        "engine_donch": {
-          "name": "Donchian(20/10)",
-          "high_enter": 3101.0,
-          "low_exit": 2573.0,
-          "dist_high_pct": -0.126089,
-          "dist_low_pct": 0.053244,
+        "engine_ma": {
+          "name": "周期大浪 SMA(20>60)",
+          "sma_fast": 2802.85,
+          "sma_slow": 3200.38,
+          "spread_pct": -0.124214,
+          "gate_on": false,
           "on": false
+        },
+        "engine_sniper": {
+          "name": "双门控交集 (HL∧MA)",
+          "gate_on": false,
+          "on": false
+        },
+        "channel": {
+          "enter_window": 40,
+          "exit_window": 10,
+          "climax_exit_window": 5,
+          "high_enter": 4190.0,
+          "low_exit": 2573.0,
+          "low_climax": 2713.0,
+          "active_exit_window": 10,
+          "active_exit_px": 2573.0,
+          "dist_high_pct": -0.353223,
+          "dist_exit_pct": 0.053244
+        },
+        "climax": {
+          "sma60": 3200.38,
+          "ratio_to_sma60": 0.8468,
+          "threshold": 1.35,
+          "active": false
         },
         "metrics": {
           "2038": {

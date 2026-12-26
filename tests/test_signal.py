@@ -65,7 +65,7 @@ def test_offline_payload_clean_and_no_nan(tmp_path: Path) -> None:
     raw = json.dumps(payload, allow_nan=False)
     assert len(raw) > 500
     assert payload["warnings"] == []
-    assert set(payload["presets"].keys()) == {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_DUAL"}
+    assert set(payload["presets"].keys()) == {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER"}
     for p in payload["presets"].values():
         assert p["blockers"] == []
         assert 0.0 <= p["target_weights"]["2038"] <= p["max_weight"] + 1e-9
@@ -77,7 +77,8 @@ def test_committed_signal_json_schema_and_privacy() -> None:
     assert sig_path.exists()
     data = json.loads(sig_path.read_text(encoding="utf-8"))
     json.dumps(data, allow_nan=False)
-    assert set(data["presets"].keys()) == {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_DUAL"}
+    assert data.get("strategy_version") == "V2_WAVE35"
+    assert set(data["presets"].keys()) == {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER"}
     # Zero personal keys
     forbidden = {"positions", "holdings", "avgCosts", "avg_cost", "cash_balance", "gist_token", "token"}
     assert forbidden.isdisjoint(set(data.keys()))
@@ -89,6 +90,7 @@ def test_missing_signal_day_triggers_blocker_and_notify_blocks(tmp_path: Path) -
     payload = u.build_payload(date(2026, 6, 15), offline_dir=d)
     assert payload["presets"]["OIL_STD"]["blockers"]
     assert payload["presets"]["OIL_WEEKLY"]["blockers"]
+    assert payload["presets"]["OIL_SNIPER"]["blockers"]
     assert any("缺少" in w for w in payload["warnings"])
 
     # On a weekly rebalance Monday with blocker, notify MUST instruct not to place orders
@@ -143,7 +145,7 @@ def test_schedule_gate_decisions() -> None:
 
 
 def test_notify_deduplication_and_flip(tmp_path: Path) -> None:
-    # Tuesday 2026-06-16 (not weekly Monday, not Day 1/11)
+    # Tuesday 2026-06-16 (not weekly Monday)
     d = _make_offline_dir(tmp_path, end_date=date(2026, 6, 15))
     cur = u.build_payload(date(2026, 6, 16), offline_dir=d)
 
@@ -152,7 +154,7 @@ def test_notify_deduplication_and_flip(tmp_path: Path) -> None:
     quiet["warnings"] = []
     quiet["presets"]["OIL_STD"]["is_rebal_today"] = False
     quiet["presets"]["OIL_WEEKLY"]["is_rebal_today"] = False
-    quiet["presets"]["OIL_DUAL"]["is_rebal_today"] = False
+    quiet["presets"]["OIL_SNIPER"]["is_rebal_today"] = False
     assert notify.build_message(quiet, None) is None
 
     # Signal flip on OIL_STD -> message sent once, deduplicated on second run

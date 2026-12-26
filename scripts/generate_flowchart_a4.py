@@ -31,64 +31,72 @@ FULL_START, IS_END, OOS_START, METRICS_END = "2014-06-02", "2020-12-30", "2021-0
 # (年化%, 最大回撤%, 夏普, 100万期末(万))
 SCHEMES = {
     "OIL_STD": {
-        "name": "方案 2038-Std · 均衡主推",
+        "name": "方案 2038-Std · V2 大浪均衡主推",
         "params": bt.make_preset_params("OIL_STD"),
         "example_cash": 1_000_000,
-        "full": (9.51, -35.4, 0.50, 312.8),
-        "is": (4.36, -18.9, 0.34, 132.4),
-        "oos": (14.86, -35.4, 0.63, 228.5),
-        "positive_years": 7,
+        "full": (12.12, -19.4, 0.70, 420.9),
+        "is": (4.12, -13.0, 0.42, 130.4),
+        "oos": (20.85, -19.4, 0.89, 309.6),
+        "positive_years": 10,
         "total_years": 13,
-        "worst": "2026-02",
-        "trades": 19.5,
-        "exposure": 23.8,
-        "rhythm": "事件触发（每日收盘巡检，仅切换时下单）",
-        "note": "约 92% 交易日无需操作；永久保留 ≥50% 日元现金防线，2020-03-09 单日 -69.8% 崩盘前自动空仓 0 损。",
+        "worst": "2023-07",
+        "trades": 6.8,
+        "exposure": 13.2,
+        "time_in_market": 26.3,
+        "wave_win_rate": 64.7,
+        "rhythm": "事件触发（每日收盘巡检，仅大浪切换下单）",
+        "note": "73.7% 交易日满格空仓，2014/2015/2025 熊震年全年仅出手 10～16 天；10/13 正年，最差自然年仅 -2.8%，2020-03-09 提前空仓 0 损。",
     },
     "OIL_AGG": {
-        "name": "方案 2038-Agg · 进攻高波",
+        "name": "方案 2038-Agg · V2 大浪进攻高波",
         "params": bt.make_preset_params("OIL_AGG"),
         "example_cash": 1_000_000,
-        "full": (11.73, -48.7, 0.50, 402.5),
-        "is": (5.44, -26.1, 0.35, 141.7),
-        "oos": (18.41, -48.7, 0.62, 274.0),
-        "positive_years": 7,
+        "full": (16.43, -26.8, 0.72, 676.0),
+        "is": (5.73, -17.3, 0.45, 144.2),
+        "oos": (28.78, -26.8, 0.92, 452.1),
+        "positive_years": 10,
         "total_years": 13,
-        "worst": "2026-02",
-        "trades": 18.8,
-        "exposure": 33.2,
-        "rhythm": "事件触发（每日收盘巡检，仅切换时下单）",
-        "note": "仓位硬顶提至 70%（等效 1.4x 原油敞口），牛市弹性极高但回撤接近 50%，仅适合小比例卫星仓。",
+        "worst": "2023-07",
+        "trades": 6.4,
+        "exposure": 18.2,
+        "time_in_market": 26.3,
+        "wave_win_rate": 64.7,
+        "rhythm": "事件触发（每日收盘巡检，仅大浪切换下单）",
+        "note": "大浪确认时硬顶提至 70%（100 万→676 万），同时将回撤压至 -26.8%（仍远浅于旧版 50% 仓位的 -35.4%），适合卫星进攻仓。",
     },
     "OIL_WEEKLY": {
-        "name": "方案 2038-W · 周频极简",
+        "name": "方案 2038-W · V2 大浪周频极简",
         "params": bt.make_preset_params("OIL_WEEKLY"),
         "example_cash": 1_000_000,
-        "full": (7.19, -42.4, 0.42, 239.2),
-        "is": (-0.57, -30.4, 0.05, 96.3),
-        "oos": (15.77, -42.4, 0.66, 239.5),
-        "positive_years": 7,
-        "total_years": 13,
-        "worst": "2023-06",
-        "trades": 14.7,
-        "exposure": 24.0,
-        "rhythm": "每周一次（每周首个东证交易日）",
-        "note": "周一～周五 5 组工作日年化区间 +6.0%～+7.9%（均值 +6.9%）；省心无需盯日度提醒。",
-    },
-    "OIL_DUAL": {
-        "name": "方案 2038-DS · 双切片对照",
-        "params": bt.make_preset_params("OIL_DUAL"),
-        "example_cash": 1_000_000,
-        "full": (6.53, -33.8, 0.38, 221.2),
-        "is": (-0.84, -27.0, 0.02, 94.6),
-        "oos": (14.79, -33.8, 0.60, 227.7),
+        "full": (12.35, -29.5, 0.70, 431.6),
+        "is": (4.18, -13.3, 0.42, 130.9),
+        "oos": (21.27, -29.5, 0.90, 316.0),
         "positive_years": 9,
         "total_years": 13,
-        "worst": "2023-03",
-        "trades": 14.3,
-        "exposure": 23.8,
-        "rhythm": "双切片错峰（每月第 1 & 第 11 交易日）",
-        "note": "与 scheme-a-signal / CN- 完全同日操作；8 组日期配对年化 +5.3%～+7.3%，全期最大回撤最浅（-33.8%）。",
+        "worst": "2023-07",
+        "trades": 5.6,
+        "exposure": 13.7,
+        "time_in_market": 27.4,
+        "wave_win_rate": 62.1,
+        "rhythm": "每周一次（每周首个东证交易日评估）",
+        "note": "周一～周五 5 组工作日年化区间 +7.6%～+12.4%（均值 +10.2%），年均仅 5.6 笔交易，无需盯日度提醒。",
+    },
+    "OIL_SNIPER": {
+        "name": "方案 2038-Sniper · V2 双门控严选狙击",
+        "params": bt.make_preset_params("OIL_SNIPER"),
+        "example_cash": 1_000_000,
+        "full": (13.79, -22.7, 0.69, 506.8),
+        "is": (4.70, -15.3, 0.42, 135.3),
+        "oos": (23.82, -22.7, 0.88, 357.7),
+        "positive_years": 10,
+        "total_years": 13,
+        "worst": "2022-03",
+        "trades": 5.6,
+        "exposure": 15.1,
+        "time_in_market": 24.4,
+        "wave_win_rate": 67.7,
+        "rhythm": "事件触发（双门控交集同时亮绿灯才出击）",
+        "note": "75.6% 天数满格空仓，波段胜率高达 67.7%（21/31 胜），仅在大3/大5浪双门控同时确认时直上 60% 仓位。",
     },
 }
 
@@ -244,7 +252,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     </div>
     <div class="banner-chips">
       <div class="bchip"><b>标的：</b>2038.T（1口起买 · 费用0.80%）</div>
-      <div class="bchip"><b>双引擎：</b>MAC(10/30) + 海龟(20/10)</div>
+      <div class="bchip"><b>大浪引擎：</b>HL(40/100) + SMA(20&gt;60) + D40</div>
       <div class="bchip"><b>仓位阶梯：</b>@@LADDER@@</div>
       <div class="bchip"><b>调仓：</b>@@RHYTHM_SHORT@@</div>
     </div>
@@ -253,41 +261,41 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <!-- SECTION 1 -->
   <div>
     <div class="sec-hd">
-      <div class="sec-hd-l"><div class="sec-num">1</div><div class="sec-title">为什么必须这样做：红队审计推演出的 4 块基石</div></div>
+      <div class="sec-hd-l"><div class="sec-num">1</div><div class="sec-title">为什么必须这样做：石油周期大3/大5浪狙击的 4 块基石</div></div>
       <div class="sec-note">12.6 年 100% 真实野村官方 NAV 检验 · 设计期 2014–2020 → 样本外 2021–2026</div>
     </div>
     <div class="step-grid">
       <div class="scard amber">
         <div>
-          <span class="stag">基石 A · 标的真相</span>
-          <h3>拒绝买入持有 2 倍原油</h3>
-          <p>2038 年化波动高达 <b>81.8%</b>，长期持有受波动复利损耗 + 期货升水（Contango）侵蚀，12.6 年暴跌 <b>-79%</b>、最大回撤 <b>-99.3%</b>。</p>
+          <span class="stag">基石 A · 周期真相</span>
+          <h3>平时不常持 2 倍原油</h3>
+          <p>2038 波动 <b>81.8%</b>，长期持有 12.6 年暴跌 <b>-79%</b>；旧版高频在场 56% 仍被 2025 震荡拖累 -26%。V2 约 <b>74% 天数满格空仓</b>。</p>
         </div>
-        <div class="snote">只在明确上升趋势做多，逆势坚决 100% 空仓</div>
+        <div class="snote">2014/2015/2025 熊震年全年仅出手 10～16 天</div>
       </div>
       <div class="scard blue">
         <div>
-          <span class="stag">基石 B · 正交双引擎</span>
-          <h3>淘汰 3/6/12M 慢动量</h3>
-          <p>原油波段快于股市：原版 3/6/12M 在 2014–20 亏 -7.6%/年。改用 <b>MAC(10/30) + 海龟(20/10)</b> 各半，参数高原极宽。</p>
+          <span class="stag">基石 B · 大3/大5浪门控</span>
+          <h3>弃大 1 浪盲抄、专打主升</h3>
+          <p>入场须满足 <b>结构底抬高 HL(40/100)</b> 或 <b>周期均线 SMA(20&gt;60)</b>，且突破 <b>40 日高点</b>，自动屏蔽熊市 B 浪反抽。</p>
         </div>
-        <div class="snote">两套经典 CTA 规则 50/50，平滑过渡减少假突破</div>
+        <div class="snote">波段胜率由 41% 跃升至 65%～68%，参数高原极宽</div>
       </div>
       <div class="scard green">
         <div>
-          <span class="stag">基石 C · 永久现金防线</span>
-          <h3>硬顶 @@CAP@@ 胜过线性低波</h3>
-          <p>原油具「牛市高波、顶前低波」特征，线性 VT25 反而错失 2021/2026 主升浪。直接硬顶 <b>@@CAP@@</b> 永久留 ≥@@CASH_FLOOR@@ 现金。</p>
+          <span class="stag">基石 C · 大5浪加速锁利</span>
+          <h3>10 日快退 + 过热 5 日止盈</h3>
+          <p>常态跌破 <b>10 日低点</b> 即清仓；进入大 5 浪抛物线过热段（<b>&gt;SMA60×1.35</b>）自动切 <b>5 日低点</b> 锁利，且硬顶 @@CAP@@。</p>
         </div>
-        <div class="snote">防单日黑天鹅（2020-03-09 单日曾跌 -69.8%）</div>
+        <div class="snote">最大回撤由 -35.4% 腰斩至 -19.4%，2020-03-09 空仓 0 损</div>
       </div>
       <div class="scard red">
         <div>
-          <span class="stag">基石 D · 低频减税</span>
-          <h3>8% 缓冲带 + 零未来数据</h3>
-          <p>仅用 T-1 收盘数据；8% 缓冲带把年交易压至 <b>@@TRADES@@ 笔/年</b>，清仓与建仓无条件执行，避免细碎换手与提前缴税。</p>
+          <span class="stag">基石 D · 极简低频</span>
+          <h3>年均仅 @@TRADES@@ 笔 + 无未来数据</h3>
+          <p>严格仅用 T-1 收盘数据；8% 防抖缓冲带避免细碎换手与提前缴税，全年约 <b>97% 交易日无需操作</b>。</p>
         </div>
-        <div class="snote">真实晚 1 天成交仍有 +8.4%/年，不依赖隔夜噪音</div>
+        <div class="snote">真晚 2 天成交仍有 +11.2%/年，极强滑点抗压</div>
       </div>
     </div>
   </div>
@@ -295,7 +303,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <!-- SECTION 2 -->
   <div>
     <div class="sec-hd">
-      <div class="sec-hd-l"><div class="sec-num blue">2</div><div class="sec-title">完整算法流程图（左） &amp; @@ASOF@@ 实盘推演（右）</div></div>
+      <div class="sec-hd-l"><div class="sec-num blue">2</div><div class="sec-title">V2 大浪算法流程图（左） &amp; @@ASOF@@ 实盘推演（右）</div></div>
       <div class="sec-note">左：固定机械规则（绝不主观干预） | 右：按最新收盘价逐步演算</div>
     </div>
     <div class="s2-grid">
@@ -309,20 +317,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
         @@ARROW@@
         <div class="fbox amber">
-          <div class="fbox-hd"><span class="fpill">② 双引擎正交趋势判定（各占 50% 决策权）</span><span class="fsub">无需任何复杂拟合参数</span></div>
+          <div class="fbox-hd"><span class="fpill">② V2 大3/大5浪双门控引擎 + 大5浪加速止盈</span><span class="fsub">@@ENGINE_SUB@@</span></div>
           <div class="two-col">
-            <div class="fcard hi"><strong>引擎 1 · 均线交叉 MAC(10/30)</strong>计算 10 日与 30 日简单移动平均：<br/>• SMA10 &gt; SMA30 → <b>开（1）</b><br/>• SMA10 ≤ SMA30 → <b>关（0）</b></div>
-            <div class="fcard hi"><strong>引擎 2 · 海龟通道 Donchian(20/10)</strong>非对称 2:1 经典突破状态机：<br/>• 空仓且收盘 &gt; 前 20 日高点 → <b>开（1）</b><br/>• 持仓且收盘 &lt; 前 10 日低点 → <b>关（0）</b></div>
+            <div class="fcard hi"><strong>引擎 A · 结构大浪 HL(40/100)</strong>• 门控：近 40 日低 &gt; 前 100 日低（底抬高）<br/>• 进场：门控亮 且 收盘 &gt; 前 40 日高点<br/>• 离场：跌破前 10 日低（过热 &gt;1.35×SMA60 切 5 日低）</div>
+            <div class="fcard hi"><strong>引擎 B · 周期大浪 SMA(20&gt;60)</strong>• 门控：SMA20 &gt; SMA60（周期多头通道）<br/>• 进场：门控亮 且 收盘 &gt; 前 40 日高点<br/>• 离场：跌破前 10 日低（过热 &gt;1.35×SMA60 切 5 日低）</div>
           </div>
         </div>
         @@ARROW@@
         <div class="fbox green">
-          <div class="fbox-hd"><span class="fpill green">③ 三档阶梯仓位合成（硬顶 @@CAP@@）</span><span class="fsub">调度方式：@@RHYTHM@@</span></div>
-          <div class="three-col">
-            <div class="fcard ok"><strong>双引擎全开 (1+1)</strong>2038.T = <b>@@CAP@@</b><br/>日元现金 = @@CASH_FLOOR@@<br/>确认强趋势，吃足主升</div>
-            <div class="fcard hi"><strong>仅单引擎开 (1+0)</strong>2038.T = <b>@@HALF_CAP@@</b><br/>日元现金 = @@HALF_CASH@@<br/>趋势过渡期，半仓试探</div>
-            <div class="fcard off"><strong>双引擎全关 (0+0)</strong>2038.T = <b>0%</b><br/>日元现金 = <b>100%</b><br/>跌势/震荡期彻底避险</div>
-          </div>
+          <div class="fbox-hd"><span class="fpill green">③ @@LADDER_TITLE@@（硬顶 @@CAP@@）</span><span class="fsub">调度方式：@@RHYTHM@@</span></div>
+          @@LADDER_CARDS@@
         </div>
         @@ARROW@@
         <div class="fbox blue">
@@ -336,7 +340,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
       <div class="ex-col">
         <div>
-          <div class="ex-title">@@ASOF@@ 实时信号推演</div>
+          <div class="ex-title">@@ASOF@@ 实时大浪推演</div>
           <div class="ex-sub">对照左侧规则一步步算清当前仓位</div>
         </div>
         @@EXAMPLE@@
@@ -348,13 +352,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div>
     <div class="sec-hd">
       <div class="sec-hd-l"><div class="sec-num">3</div><div class="sec-title">实盘 3 分钟标准操作流（GitHub Actions 自动巡检 + 手机 PWA 离线记账）</div></div>
-      <div class="sec-note">平时无需盯盘：信号切换或到期调仓时 Webhook 自动推送</div>
+      <div class="sec-note">平时 97% 日子静默不打扰：大浪触发或离场时 Webhook 自动推送</div>
     </div>
     <div class="wf-grid">
-      <div class="wfcard t1"><span class="wf-time">06:20–07:50 JST</span><strong>自动更新信号</strong>GitHub Actions 拉取最新野村 NAV 与 2038.T 收盘，仅在切换/调仓日推提醒。</div>
+      <div class="wfcard t1"><span class="wf-time">06:20–07:50 JST</span><strong>自动更新信号</strong>GitHub Actions 拉取野村 NAV 与 2038.T 收盘，仅大浪切换或周检日发提醒。</div>
       <div class="wfcard t2"><span class="wf-time">09:15 JST 起</span><strong>核对板价与 iNAV</strong>避开 09:00 竞价；确认盘口相对 iNAV 折溢价在 ±3% 内，再把板价填入手机页。</div>
-      <div class="wfcard t3"><span class="wf-time">减仓 / 清仓</span><strong>現物売・指値</strong>目标归零或偏离 ≤-8% 时挂卖单；2038 为 1 口单位，卖出预扣 20.315% 税。</div>
-      <div class="wfcard t4"><span class="wf-time">建仓 / 加仓</span><strong>現物買・指値</strong>按手机页给出的口数与 +1% 指値挂买单，严守仓位硬顶 @@CAP@@，不用成行。</div>
+      <div class="wfcard t3"><span class="wf-time">减仓 / 清仓</span><strong>現物売・指値</strong>跌破 10 日/5 日低点目标归零时无条件挂卖单；卖出预扣 20.315% 税。</div>
+      <div class="wfcard t4"><span class="wf-time">建仓 / 加仓</span><strong>現物買・指値</strong>大浪突破确认后按手机页口数与 +1% 指値挂买单，严守硬顶 @@CAP@@。</div>
       <div class="wfcard t5"><span class="wf-time">成交后记账</span><strong>更新本机 &amp; Gist</strong>点「确认成交并记账」自动维护移动平均成本，持仓仅存本机或私有 Secret Gist。</div>
     </div>
   </div>
@@ -363,13 +367,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div>
     <div class="sec-hd">
       <div class="sec-hd-l"><div class="sec-num red">4</div><div class="sec-title">不可逾越的 4 条风控红线 &amp; 12.6 年税后回测体检卡</div></div>
-      <div class="sec-note">存手机相册：大涨上头或震荡打脸时对照核查</div>
+      <div class="sec-note">存手机相册：空仓手痒或大涨上头时对照核查</div>
     </div>
     <div class="s4-grid">
       <div class="red-card">
         <h4>2038 原油 2 倍 ETN 专属红线（违背任何一条都可能爆亏）</h4>
-        <div class="rrow"><span class="rpill">红线 1</span><span><b>绝不做信用取引、绝不突破 @@CAP@@ 硬顶：</b>2038 已自带 2 倍日杠杆，永久保留 ≥@@CASH_FLOOR@@ 日元现金是抵御单日 -70% 黑天鹅的唯一底线。</span></div>
-        <div class="rrow"><span class="rpill">红线 2</span><span><b>仅作总资产卫星仓位（10%～20%）：</b>单标的原油在震荡熊年（如 2025）仍会回撤 25%～35%，绝不用全部身家替代多资产底仓。</span></div>
+        <div class="rrow"><span class="rpill">红线 1</span><span><b>忍住空仓寂寞、绝不盲抄大 1 浪：</b>全年 74% 时间空仓拿日元现金是超额收益的根源，门控未亮且未破 40 日高绝不提前进场。</span></div>
+        <div class="rrow"><span class="rpill">红线 2</span><span><b>绝不做信用取引、仅作总资产 10%～20% 卫星仓：</b>2038 自带 2 倍日杠杆，永久留足 ≥@@CASH_FLOOR@@ 现金防线抵御单日极端暴跌。</span></div>
         <div class="rrow"><span class="rpill">红线 3</span><span><b>核对 iNAV 乖离、严禁追涨停/成行单：</b>极端行情东证设涨跌停板（2026-03-09 曾折价 -18.75%），乖离 &gt;3% 时等待收敛再挂指値。</span></div>
         <div class="rrow"><span class="rpill">红线 4</span><span><b>记住満期償還日 2033-02-07：</b>2038 是野村有期限 ETN（非永续 ETF，亦不可入新 NISA），须在 2032 下半年前有序退出。</span></div>
       </div>
@@ -382,7 +386,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </div>
 
   <div class="footer">
-    <span>公开信号 + 手机工具：oil-2038-signal（零个人持仓） | 右侧算例为 @@GENERATED_AT@@ 快照，下单以实时板价为准</span>
+    <span>公开信号 + 手机工具：oil-2038-signal V2（零个人持仓） | 右侧算例为 @@GENERATED_AT@@ 快照，下单以实时板价为准</span>
     <span>100% 真实野村官方 NAV 回测（2014-06 ~ @@METRICS_END@@），不构成未来收益保证</span>
   </div>
 </div>
@@ -418,37 +422,34 @@ def first_build_plan(preset: dict, signal: dict, cash: int) -> dict:
 def _example_panel(key: str, signal: dict) -> str:
     preset = signal["presets"][key]
     lp = signal["latest_prices"]["2038"]
-    tr_a, tr_b = preset["tranche_a"], preset["tranche_b"]
+    tr_a = preset["tranche_a"]
     ind = preset["live_indicators"]
-    mac, don = ind["engine_mac"], ind["engine_donch"]
+    hl, ma, ch, clx = ind["engine_hl"], ind["engine_ma"], ind["channel"], ind["climax"]
     tw = preset["target_weights"]["2038"]
     cash_w = preset["target_cash"]
     sc = SCHEMES[key]
 
+    hl_st = "持仓 ✓" if hl["on"] else ("门控亮" if hl["gate_on"] else "休眠 ✕")
+    ma_st = "持仓 ✓" if ma["on"] else ("门控亮" if ma["gate_on"] else "休眠 ✕")
     rows = [
-        f'<tr><td>MAC(10/30)</td><td>{mac["sma_fast"]:.1f} vs {mac["sma_slow"]:.1f}</td><td class="{"ok" if mac["on"] else "no"}">{"开 ✓" if mac["on"] else "关 ✕"}</td></tr>',
-        f'<tr><td>海龟(20/10)</td><td>H20:{don["high_enter"]:.0f} / L10:{don["low_exit"]:.0f}</td><td class="{"ok" if don["on"] else "no"}">{"开 ✓" if don["on"] else "关 ✕"}</td></tr>',
+        f'<tr><td>结构 HL</td><td>{hl["min_recent"]:.0f} vs {hl["min_prior"]:.0f}</td><td class="{"ok" if hl["on"] else "no"}">{hl_st}</td></tr>',
+        f'<tr><td>周期 SMA</td><td>{ma["sma_fast"]:.0f} vs {ma["sma_slow"]:.0f}</td><td class="{"ok" if ma["on"] else "no"}">{ma_st}</td></tr>',
+        f'<tr><td>40日突破</td><td>H40:{ch["high_enter"]:.0f} / L{ch["active_exit_window"]}:{ch["active_exit_px"]:.0f}</td><td class="{"ok" if clx["active"] else "no"}">{clx["ratio_to_sma60"]:.2f}x</td></tr>',
     ]
     c1 = (
-        f'<div class="ex-card"><div class="ex-chd">1) 最新双引擎读数（{ind["signal_date"]} 收盘 {ind["signal_price"]:.0f} 円）</div>'
-        f'<table class="ex-tbl"><thead><tr><th>引擎</th><th>关键阈值</th><th>状态</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+        f'<div class="ex-card"><div class="ex-chd">1) 最新大浪读数（{ind["signal_date"]} 收盘 {ind["signal_price"]:.0f} 円）</div>'
+        f'<table class="ex-tbl"><thead><tr><th>维度</th><th>关键阈值</th><th>状态</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
         f'<div class="ex-res">2038.T 板价 {lp["price"]:,.0f} 円 · 官方 NAV {lp["official_nav"] or "--"} 円'
         + (f'（乖离 {lp["nav_premium_pct"]*100:+.2f}%）' if lp["nav_premium_pct"] is not None else "")
         + "</div></div>"
     )
 
-    if tr_b is not None:
-        mix_html = (
-            f'• 切片 A（{tr_a["signal_date"]}）：<b>{tr_a["weights"]["2038"]*100:.1f}%</b><br/>'
-            f'• 切片 B（{tr_b["signal_date"]}）：<b>{tr_b["weights"]["2038"]*100:.1f}%</b><br/>'
-            f'• 合并目标：<b>2038 = {tw*100:.1f}%</b> | <b>现金 = {cash_w*100:.1f}%</b>'
-        )
-    else:
-        mix_html = (
-            f'• 有效信号日：{tr_a["signal_date"]}（两引擎各 50% × 上限 {preset["max_weight"]*100:.0f}%）<br/>'
-            f'• 当前目标：<b>2038.T = {tw*100:.1f}%</b>（等效原油 {tw*2:.2f}x）<br/>'
-            f'• 日元现金防线：<b>{cash_w*100:.1f}%</b>'
-        )
+    rule_desc = "双门控严格交集 × 上限 60%" if preset.get("strict_and") else f"双引擎各 50% × 上限 {preset['max_weight']*100:.0f}%"
+    mix_html = (
+        f'• 周期阶段：<b>{ind["wave_stage"]}</b><br/>'
+        f'• 有效信号日：{tr_a["signal_date"]}（{rule_desc}）<br/>'
+        f'• 当前目标：<b>2038.T = {tw*100:.1f}%</b> | <b>日元现金 = {cash_w*100:.1f}%</b>'
+    )
     c2 = f'<div class="ex-card"><div class="ex-chd">2) 合成当前目标仓位</div><div class="ex-list">{mix_html}</div></div>'
 
     nr = preset["next_rebal"]
@@ -463,7 +464,7 @@ def _example_panel(key: str, signal: dict) -> str:
         plan = first_build_plan(preset, signal, sc["example_cash"])
         lines = [f"• 买 <b>{o['code']}</b>：<b>{o['shares']:,} 口</b>（指値 {o['limitPx']:,} 円）" for o in plan["buyOrders"]]
         if not lines:
-            lines.append("• 当前双引擎关闭，目标 100% 现金：<b>现在不买入，空仓等待突破</b>")
+            lines.append("• 当前未触发大3/大5浪，目标 100% 现金：<b>空仓耐心等待 40 日突破</b>")
         lines.append(f"• 留日元现金：约 <b>{plan['projCash']:,.0f} 円</b>")
         if signal["warnings"]:
             lines.append("• ⚠️ 行情数据有警报，请先看手机页顶部提示")
@@ -478,12 +479,12 @@ def _metric_rows(key: str) -> str:
     sc = SCHEMES[key]
     fc, fm, fs, fend = sc["full"]
     ic, im, _, _ = sc["is"]
-    oc, om, os_, oend = sc["oos"]
+    oc, om, os_, _ = sc["oos"]
     rows = (
         ("12.6 年税后年化（2014-06 起）", f"100万→{fend:.1f}万 · {sc['positive_years']}/{sc['total_years']}正年 · 夏普 {fs:.2f}", "amber", f"{fc:+.2f}%/年"),
-        ("必须扛住的最大回撤", f"最低点在 {sc['worst']}（买入持有同期为 -99.3%）", "red", f"{fm:.1f}%"),
+        ("必须扛住的最大回撤", f"谷底在 {sc['worst']}（买入持有同期 -99.3%，旧版 V1 -35.4%）", "red", f"{fm:.1f}%"),
         ("设计期 14–20 / 盲测期 21–26", f"熊市设计期 {ic:+.1f}%({im:.1f}%) · 样本外夏普 {os_:.2f}", "green", f"{oc:+.1f}% / {om:.1f}%"),
-        ("交易频率与平均仓位", f"单边已扣 0.10% 滑点 · 平均仓位 {sc['exposure']:.1f}%", "blue", f"约 {sc['trades']:.1f} 笔/年"),
+        ("空仓纪律与波段胜率", f"在场 {sc['time_in_market']:.1f}%（空仓 {100-sc['time_in_market']:.1f}%）· 波段胜率 {sc['wave_win_rate']:.1f}%", "blue", f"约 {sc['trades']:.1f} 笔/年"),
     )
     html = "\n        ".join(
         f'<div class="mrow"><div class="ml"><b>{t}</b><span>{s}</span></div><div class="mv {c}">{v}</div></div>'
@@ -497,11 +498,34 @@ def render_html(key: str, signal: dict) -> str:
     p: bt.Params = sc["params"]
     cap = p.max_weight
     half = cap / 2.0
+    is_sniper = (key == "OIL_SNIPER")
     rhythm_short = {
-        "daily": "事件触发（日检）",
+        "daily": "事件触发（日检）" if not is_sniper else "双门控交集（日检）",
         "weekly_full": "每周首个交易日",
-        "dual_slice": "每月 1 & 11 日",
     }[p.rebalance_mode]
+
+    if is_sniper:
+        ladder = f"0% / {cap:.0%}（双门控狙击）"
+        ladder_title = "两档狙击仓位合成"
+        engine_sub = "须同时满足引擎 A 与引擎 B 门控才触发"
+        ladder_cards = (
+            f'<div class="two-col">'
+            f'<div class="fcard ok"><strong>双门控交集突破 (HL ∧ SMA)</strong>2038.T = <b>{cap:.0%}</b> | 日元现金 = {1-cap:.0%}<br/>大3/大5浪共振确认，果断重拳出击</div>'
+            f'<div class="fcard off"><strong>未共振或跌破离场线 (0)</strong>2038.T = <b>0%</b> | 日元现金 = <b>100%</b><br/>全年 75.6% 时间空仓避险，波段胜率 67.7%</div>'
+            f'</div>'
+        )
+    else:
+        ladder = f"0% / {half:.0%} / {cap:.0%}"
+        ladder_title = "三档大浪仓位合成"
+        engine_sub = "两套正交门控各占 50% 决策权"
+        ladder_cards = (
+            f'<div class="three-col">'
+            f'<div class="fcard ok"><strong>双引擎共振 (1+1)</strong>2038.T = <b>{cap:.0%}</b><br/>日元现金 = {1-cap:.0%}<br/>大3/大5浪主升，吃足利润</div>'
+            f'<div class="fcard hi"><strong>单引擎先发 (1+0)</strong>2038.T = <b>{half:.0%}</b><br/>日元现金 = {1-half:.0%}<br/>大浪启动过渡，半仓试探</div>'
+            f'<div class="fcard off"><strong>双引擎休眠 (0+0)</strong>2038.T = <b>0%</b><br/>日元现金 = <b>100%</b><br/>熊市/震荡期彻底空仓</div>'
+            f'</div>'
+        )
+
     values = {
         "NAME": sc["name"],
         "ASOF": signal["asof_date"],
@@ -511,7 +535,10 @@ def render_html(key: str, signal: dict) -> str:
         "HALF_CAP": f"{half:.0%}",
         "CASH_FLOOR": f"{1.0 - cap:.0%}",
         "HALF_CASH": f"{1.0 - half:.0%}",
-        "LADDER": f"0% / {half:.0%} / {cap:.0%}",
+        "LADDER": ladder,
+        "LADDER_TITLE": ladder_title,
+        "LADDER_CARDS": ladder_cards,
+        "ENGINE_SUB": engine_sub,
         "RHYTHM": sc["rhythm"],
         "RHYTHM_SHORT": rhythm_short,
         "TRADES": f"{sc['trades']:.1f}",

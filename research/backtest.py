@@ -37,18 +37,28 @@ TRADING_DAYS_PER_YEAR = 245.0
 class Params:
     # Signal definition
     # Supported signal_type:
-    #   - "mac"      : SMA(fast_window) > SMA(slow_window) -> 1 else 0
-    #   - "donchian" : Stateful Turtle channel breakout (enter on > high(enter_window), exit on < low(exit_window))
-    #   - "comp"     : mean(R_h for h in horizons) > 0 -> 1 else 0
-    #   - "vote"     : mean(R_h > 0 for h in horizons) in [0, 1]
-    #   - "sma"      : Close > SMA(ma_window) -> 1 else 0
-    #   - "sma_vote" : mean(Close > SMA(w) for w in ma_windows) in [0, 1]
-    #   - "comp_ma"  : (mean(R_h) > 0) and (Close > SMA(ma_window)) -> 1 else 0
-    signal_type: str = "mac"
+    #   - "wave_donchian" : V2 Cyclical Wave-3/Wave-5 breakout with structural gate ("hl" | "sma_cross" | "hl_and_sma")
+    #                       and optional Wave-5 parabolic climax exit tightening
+    #   - "mac"           : SMA(fast_window) > SMA(slow_window) -> 1 else 0
+    #   - "donchian"      : Stateful Turtle channel breakout (enter on > high(enter_window), exit on < low(exit_window))
+    #   - "comp"          : mean(R_h for h in horizons) > 0 -> 1 else 0
+    #   - "vote"          : mean(R_h > 0 for h in horizons) in [0, 1]
+    #   - "sma"           : Close > SMA(ma_window) -> 1 else 0
+    #   - "sma_vote"      : mean(Close > SMA(w) for w in ma_windows) in [0, 1]
+    #   - "comp_ma"       : (mean(R_h) > 0) and (Close > SMA(ma_window)) -> 1 else 0
+    signal_type: str = "wave_donchian"
     fast_window: int = 10
     slow_window: int = 30
-    enter_window: int = 20
+    enter_window: int = 40
     exit_window: int = 10
+    gate_type: str = "none"            # "none" | "hl" | "sma_cross" | "hl_and_sma"
+    hl_recent: int = 40                # recent trough window for Higher-Low structure
+    hl_prior: int = 100                # prior trough window immediately preceding hl_recent
+    gate_fast: int = 20                # fast SMA for macro trend gate
+    gate_slow: int = 60                # slow SMA for macro trend gate
+    climax_ma: int = 60                # SMA baseline for Wave-5 parabolic climax check
+    climax_mult: float | None = 1.35   # tighten exit to climax_exit when Close > SMA(climax_ma) * climax_mult
+    climax_exit: int = 5               # tight exit window during Wave-5 parabolic climax
     horizons: tuple[int, ...] = (21, 63, 126)
     ma_window: int = 100
     ma_windows: tuple[int, ...] = (20, 60, 120)
@@ -77,42 +87,83 @@ class Params:
 
 
 def make_preset_params(key: str) -> Params:
-    """Canonical strategy presets used across research, live signal updater, A4 flowcharts, and PWA."""
-    mac_10_30 = Params(signal_type="mac", fast_window=10, slow_window=30, max_weight=1.0)
-    don_20_10 = Params(signal_type="donchian", enter_window=20, exit_window=10, max_weight=1.0)
+    """Canonical V2 strategy presets used across research, live signal updater, A4 flowcharts, and PWA."""
+    wave_hl = Params(
+        signal_type="wave_donchian",
+        gate_type="hl",
+        hl_recent=40,
+        hl_prior=100,
+        enter_window=40,
+        exit_window=10,
+        climax_ma=60,
+        climax_mult=1.35,
+        climax_exit=5,
+        max_weight=1.0,
+    )
+    wave_ma = Params(
+        signal_type="wave_donchian",
+        gate_type="sma_cross",
+        gate_fast=20,
+        gate_slow=60,
+        enter_window=40,
+        exit_window=10,
+        climax_ma=60,
+        climax_mult=1.35,
+        climax_exit=5,
+        max_weight=1.0,
+    )
 
     if key == "OIL_STD":
-        # Balanced primary preset: 50% MAC(10/30) + 50% Donchian(20/10), max 50% cap (0% / 25% / 50%)
+        # V2 Balanced primary: 50% Higher-Low Wave + 50% Macro-Trend Wave, max 50% cap (0% / 25% / 50%)
         return Params(
-            blend=(replace(mac_10_30, max_weight=0.50), replace(don_20_10, max_weight=0.50)),
+            blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
             rebalance_mode="daily",
             band=0.08,
         )
     if key == "OIL_AGG":
-        # Aggressive preset: same dual CTA engine, max 70% cap (0% / 35% / 70%)
+        # V2 Aggressive satellite: same Wave-3/5 dual engine, max 70% cap (0% / 35% / 70%)
         return Params(
-            blend=(replace(mac_10_30, max_weight=0.70), replace(don_20_10, max_weight=0.70)),
+            blend=(replace(wave_hl, max_weight=0.70), replace(wave_ma, max_weight=0.70)),
             max_weight=0.70,
             rebalance_mode="daily",
             band=0.08,
         )
     if key == "OIL_WEEKLY":
-        # Low-maintenance weekly preset: Monday-only evaluation of the same dual CTA engine, max 50% cap
+        # V2 Low-maintenance weekly: Monday-only evaluation of the same Wave-3/5 dual engine, max 50% cap
         return Params(
-            blend=(replace(mac_10_30, max_weight=0.50), replace(don_20_10, max_weight=0.50)),
+            blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
             rebalance_mode="weekly_full",
             week_offset=0,
             band=0.08,
         )
-    if key == "OIL_DUAL":
-        # Dual-slice (Day 1 & Day 11) preset: matches scheme-a-signal / CN- calendar cadence, max 50% cap
+    if key == "OIL_SNIPER":
+        # V2 High-conviction Wave-3/5 Sniper: strict intersection (HL(40/100) AND SMA(20>60)) + Don(40/10) + Climax, 60% cap
         return Params(
-            blend=(replace(mac_10_30, max_weight=0.50), replace(don_20_10, max_weight=0.50)),
+            signal_type="wave_donchian",
+            gate_type="hl_and_sma",
+            hl_recent=40,
+            hl_prior=100,
+            gate_fast=20,
+            gate_slow=60,
+            enter_window=40,
+            exit_window=10,
+            climax_ma=60,
+            climax_mult=1.35,
+            climax_exit=5,
+            max_weight=0.60,
+            rebalance_mode="daily",
+            band=0.08,
+        )
+    if key == "V1_STD":
+        # Legacy V1 baseline for upgrade comparison: 50% MAC(10/30) + 50% Donchian(20/10), max 50% cap
+        mac_10_30 = Params(signal_type="mac", fast_window=10, slow_window=30, max_weight=0.50)
+        don_20_10 = Params(signal_type="donchian", enter_window=20, exit_window=10, max_weight=0.50)
+        return Params(
+            blend=(mac_10_30, don_20_10),
             max_weight=0.50,
-            rebalance_mode="dual_slice",
-            tranche_days=(1, 11),
+            rebalance_mode="daily",
             band=0.08,
         )
     raise KeyError(f"Unknown preset key: {key}")
@@ -204,7 +255,15 @@ def required_warmup(p: Params) -> int:
     if p.blend:
         return max(required_warmup(sub) for sub in p.blend)
     req = max(p.vol_windows) + 1 if p.vol_target is not None else 2
-    if p.signal_type == "mac":
+    if p.signal_type == "wave_donchian":
+        req = max(req, max(p.enter_window, p.exit_window) + 1)
+        if p.gate_type in ("hl", "hl_and_sma"):
+            req = max(req, p.hl_recent + p.hl_prior)
+        if p.gate_type in ("sma_cross", "hl_and_sma"):
+            req = max(req, p.gate_slow)
+        if p.climax_mult is not None:
+            req = max(req, p.climax_ma)
+    elif p.signal_type == "mac":
         req = max(req, p.slow_window)
     elif p.signal_type == "donchian":
         req = max(req, max(p.enter_window, p.exit_window) + 1)
@@ -217,6 +276,22 @@ def required_warmup(p: Params) -> int:
     elif p.signal_type == "comp_ma":
         req = max(req, max(max(p.horizons) + 1, p.ma_window))
     return req
+
+
+def higher_low_gate(close: np.ndarray, recent_w: int = 40, prior_w: int = 100) -> np.ndarray:
+    """Strictly causal Higher-Low structural gate: min(recent_w) > min(preceding prior_w)."""
+    s = pd.Series(close, dtype=float)
+    r_lo = s.rolling(recent_w).min().to_numpy()
+    p_lo = s.shift(recent_w).rolling(prior_w).min().to_numpy()
+    return np.isfinite(r_lo) & np.isfinite(p_lo) & (r_lo > p_lo)
+
+
+def sma_cross_gate(close: np.ndarray, fast_w: int = 20, slow_w: int = 60) -> np.ndarray:
+    """Strictly causal macro trend gate: SMA(fast_w) > SMA(slow_w)."""
+    s = pd.Series(close, dtype=float)
+    fast = s.rolling(fast_w).mean().to_numpy()
+    slow = s.rolling(slow_w).mean().to_numpy()
+    return np.isfinite(fast) & np.isfinite(slow) & (fast > slow)
 
 
 def donchian_state_series(close: np.ndarray, enter_window: int, exit_window: int) -> np.ndarray:
@@ -241,6 +316,47 @@ def donchian_state_series(close: np.ndarray, enter_window: int, exit_window: int
     return state
 
 
+def wave_donchian_state_series(
+    close: np.ndarray,
+    enter_window: int = 40,
+    exit_window: int = 10,
+    gate: np.ndarray | None = None,
+    climax_ma: int = 60,
+    climax_mult: float | None = 1.35,
+    climax_exit: int = 5,
+) -> np.ndarray:
+    """Strictly causal V2 Cyclical Wave-3/Wave-5 breakout state in {0.0, 1.0}.
+
+    - Entry requires `close[t] > max(close[t - enter_window : t])` AND `gate[t]` True (filters out
+      Wave-1 dead-cat bounces and bear-market B-waves).
+    - Exit triggers immediately on `close[t] < min(close[t - use_ext : t])`, where `use_ext` tightens
+      from `exit_window` (10d) to `climax_exit` (5d) whenever `close[t] > SMA(climax_ma)[t] * climax_mult`
+      (Wave-5 parabolic blow-off protection).
+    """
+    n = len(close)
+    state = np.zeros(n, dtype=float)
+    s_climax = pd.Series(close, dtype=float).rolling(climax_ma).mean().to_numpy() if climax_mult is not None else None
+    start = max(enter_window, exit_window, climax_exit if climax_mult is not None else 0)
+    in_pos = False
+    for t in range(start, n):
+        hi = float(np.max(close[t - enter_window : t]))
+        px = float(close[t])
+        ok = True if gate is None else bool(gate[t])
+        if not in_pos and px > hi and ok:
+            in_pos = True
+        elif in_pos:
+            use_ext = (
+                climax_exit
+                if (climax_mult is not None and np.isfinite(s_climax[t]) and px > s_climax[t] * climax_mult)
+                else exit_window
+            )
+            lo = float(np.min(close[t - use_ext : t]))
+            if px < lo:
+                in_pos = False
+        state[t] = 1.0 if in_pos else 0.0
+    return state
+
+
 def compute_signal_series(close: np.ndarray, p: Params) -> np.ndarray:
     """Vectorized strictly causal target weight series `w[i]` computed using ONLY `close[0..i]`."""
     if p.blend:
@@ -249,7 +365,27 @@ def compute_signal_series(close: np.ndarray, p: Params) -> np.ndarray:
     n = len(close)
     s = pd.Series(close, dtype=float)
 
-    if p.signal_type == "mac":
+    if p.signal_type == "wave_donchian":
+        if p.gate_type == "none":
+            gate = None
+        elif p.gate_type == "hl":
+            gate = higher_low_gate(close, p.hl_recent, p.hl_prior)
+        elif p.gate_type == "sma_cross":
+            gate = sma_cross_gate(close, p.gate_fast, p.gate_slow)
+        elif p.gate_type == "hl_and_sma":
+            gate = higher_low_gate(close, p.hl_recent, p.hl_prior) & sma_cross_gate(close, p.gate_fast, p.gate_slow)
+        else:
+            raise ValueError(f"Unknown gate_type: {p.gate_type}")
+        strength = wave_donchian_state_series(
+            close,
+            enter_window=p.enter_window,
+            exit_window=p.exit_window,
+            gate=gate,
+            climax_ma=p.climax_ma,
+            climax_mult=p.climax_mult,
+            climax_exit=p.climax_exit,
+        )
+    elif p.signal_type == "mac":
         fast = s.rolling(p.fast_window).mean().to_numpy()
         slow = s.rolling(p.slow_window).mean().to_numpy()
         strength = np.where(np.isfinite(fast) & np.isfinite(slow) & (fast > slow), 1.0, 0.0)
@@ -432,6 +568,35 @@ class Result:
 
     def trades_per_year(self) -> float:
         return self.orders / self.years()
+
+    def time_in_market(self, thresh: float = 0.01) -> float:
+        return float((self.weights > thresh).mean())
+
+    def wave_summary(self, thresh: float = 0.01) -> dict:
+        in_mkt = self.weights > thresh
+        waves = []
+        cur_s = None
+        for i, (dt, val) in enumerate(in_mkt.items()):
+            if val and cur_s is None:
+                cur_s = dt
+            elif not val and cur_s is not None:
+                waves.append((cur_s, in_mkt.index[i - 1], dt))
+                cur_s = None
+        if cur_s is not None:
+            waves.append((cur_s, in_mkt.index[-1], in_mkt.index[-1]))
+        pnls = []
+        for s_dt, _e_dt, ex_dt in waves:
+            idx_s = self.equity.index.get_loc(s_dt)
+            eq_b = float(self.equity.iloc[idx_s - 1]) if idx_s > 0 else float(self.equity.iloc[0])
+            pnls.append(float(self.equity.loc[ex_dt]) / eq_b - 1.0)
+        wins = sum(1 for x in pnls if x > 0)
+        return {
+            "count": len(waves),
+            "wins": wins,
+            "win_rate": (wins / len(waves)) if waves else 0.0,
+            "worst_wave": min(pnls) if pnls else 0.0,
+            "best_wave": max(pnls) if pnls else 0.0,
+        }
 
 
 def run(

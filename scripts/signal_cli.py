@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terminal CLI calculator for Scheme 2038 (2038.T Crude Oil 2x Bull ETN, Japanese 特定口座).
+"""Terminal CLI calculator for Scheme 2038 V2 (Wave-3/Wave-5 2038.T Crude Oil 2x Bull ETN).
 
 Examples:
   # 1) Initial 1,000,000 JPY build (default preset: OIL_STD)
@@ -8,8 +8,8 @@ Examples:
   # 2) Existing position rebalance check (e.g., 180 units @ avg 2,500 JPY + 500,000 JPY cash)
   python scripts/signal_cli.py --pos 180 --avg-cost 2500 --cash 500000
 
-  # 3) Aggressive preset with live price override and extra deposit
-  python scripts/signal_cli.py --preset OIL_AGG --pos 100 --cash 500000 --deposit 200000 --price 2720
+  # 3) High-conviction Wave-3/5 Sniper preset
+  python scripts/signal_cli.py --preset OIL_SNIPER --cash 1000000 --init
 
   # 4) Offline test using research/data cache
   python scripts/signal_cli.py --offline-dir research/data --cash 1000000 --init
@@ -50,7 +50,7 @@ def round_tick(price: float, direction: str = "up") -> int:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="方案 2038（原油2倍ETN）日本特定口座实盘信号与下单清单 CLI")
+    ap = argparse.ArgumentParser(description="方案 2038 V2（周期大3/大5浪）日本特定口座实盘信号与下单清单 CLI")
     ap.add_argument("--preset", choices=list(u.PRESET_SPECS), default="OIL_STD", help="策略版本（默认 OIL_STD）")
     ap.add_argument("--cash", type=float, default=1_000_000.0, help="当前现金 / 買付余力（円）")
     ap.add_argument("--deposit", type=float, default=0.0, help="本次追加本金（円）")
@@ -73,18 +73,28 @@ def main() -> None:
     px = args.price if args.price > 0 else lp["price"]
     tw = p["target_weights"]["2038"]
     ind = p["live_indicators"]
+    hl, ma, ch, clx = ind["engine_hl"], ind["engine_ma"], ind["channel"], ind["climax"]
 
-    print("=" * 72)
+    print("=" * 76)
     print(f"  {p['label']}")
     print(f"  基准日期: {payload['asof_date']} ({payload['calendar']['today_weekday']}) | 东京收盘: {payload['last_tokyo_date']} | 官方NAV: {payload['official_nav_date']}")
-    print("=" * 72)
+    print("=" * 76)
     prem = lp["nav_premium_pct"]
     prem_txt = f"{prem*100:+.2f}%" if prem is not None else "N/A"
     print(f"  2038.T 参考板价: {px:,.0f} 円 (官方NAV: {lp['official_nav']} 円, 折溢价: {prem_txt})")
+    print(f"  当前周期阶段: {ind['wave_stage']}")
     print(
-        f"  双引擎状态 ({ind['signal_date']}): "
-        f"MAC(10/30)={'[开]' if ind['engine_mac']['on'] else '[关]'} (SMA10={ind['engine_mac']['sma_fast']:.1f} vs SMA30={ind['engine_mac']['sma_slow']:.1f}) | "
-        f"Donchian(20/10)={'[开]' if ind['engine_donch']['on'] else '[关]'} (H20={ind['engine_donch']['high_enter']:.1f} / L10={ind['engine_donch']['low_exit']:.1f})"
+        f"  引擎 A · 结构大浪 HL(40/100): {'[持仓]' if hl['on'] else '[空仓]'} "
+        f"(门控{'亮✓' if hl['gate_on'] else '暗✕'}: 40d低={hl['min_recent']:.0f} vs 前100d低={hl['min_prior']:.0f})"
+    )
+    print(
+        f"  引擎 B · 周期大浪 SMA(20>60): {'[持仓]' if ma['on'] else '[空仓]'} "
+        f"(门控{'亮✓' if ma['gate_on'] else '暗✕'}: SMA20={ma['sma_fast']:.1f} vs SMA60={ma['sma_slow']:.1f})"
+    )
+    print(
+        f"  突破与离场线: 40日高点={ch['high_enter']:.0f} ({ch['dist_high_pct']*100:+.1f}%) | "
+        f"当前离场线 L{ch['active_exit_window']}={ch['active_exit_px']:.0f} | "
+        f"大5浪过热率={clx['ratio_to_sma60']:.2f}x (阈值 {clx['threshold']:.2f}x{' 🔥加速收紧!' if clx['active'] else ''})"
     )
     print(f"  目标仓位: 2038.T = {tw*100:.1f}%  |  日元现金 = {p['target_cash']*100:.1f}%")
     if p["blockers"]:
@@ -128,7 +138,7 @@ def main() -> None:
 
     print("\n  📋 建议下单清单（特定口座・現物・09:15–11:00 JST 挂指値，绝不用成行）:")
     if sell_q == 0 and buy_q == 0:
-        print("     ✓ 偏离在 8% 防税损缓冲带内或不足 1 口，本次无需下单。")
+        print("     ✓ 目标空仓 / 偏离在 8% 缓冲带内 / 不足 1 口，本次无需下单。")
     elif sell_q > 0:
         lim = round_tick(px * 0.995, "down")
         gross = sell_q * px
@@ -136,7 +146,6 @@ def main() -> None:
         print(f"     【卖单】現物売 2038.T {sell_q:,} 口 | 参考指値 {lim:,} 円 | 预估回款 {gross:,.0f} 円 (预估税 {est_tax:,.0f} 円)")
     elif buy_q > 0:
         lim = round_tick(px * (1.0 + args.limit_pct), "up")
-        # Ensure lock cost fits inside cash
         buy_q = min(buy_q, int(eff_cash // lim))
         print(f"     【买单】現物買 2038.T {buy_q:,} 口 | 建议指値 {lim:,} 円 (+{args.limit_pct*100:.1f}%) | 预估约定 {buy_q*px:,.0f} 円 (余力拘束 {buy_q*lim:,.0f} 円)")
 

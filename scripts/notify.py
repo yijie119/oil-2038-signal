@@ -1,4 +1,4 @@
-"""Send one webhook message per event: signal flip, rebalance day, blocked signal, or data/NAV warning."""
+"""Send one webhook message per event: Wave-3/5 signal flip, weekly rebalance day, blocked signal, or NAV warning."""
 from __future__ import annotations
 
 import argparse
@@ -12,15 +12,15 @@ def build_message(cur: dict, prev: dict | None, pages_url: str = "") -> str | No
     """Return notification text, or None when nothing actionable changed since the previous signal."""
     p_std = cur["presets"]["OIL_STD"]
     p_wk = cur["presets"]["OIL_WEEKLY"]
-    p_ds = cur["presets"]["OIL_DUAL"]
+    p_sn = cur["presets"]["OIL_SNIPER"]
 
     rebal_std = p_std["is_rebal_today"]
+    rebal_sn = p_sn["is_rebal_today"]
     rebal_wk = p_wk["is_rebal_today"]
-    rebal_ds = p_ds["is_rebal_today"]
     blockers = p_std.get("blockers", [])
     warns = cur.get("warnings", [])
 
-    if not (rebal_std or rebal_wk or rebal_ds or blockers or warns):
+    if not (rebal_std or rebal_sn or rebal_wk or blockers or warns):
         return None
 
     def key(s: dict):
@@ -29,8 +29,9 @@ def build_message(cur: dict, prev: dict | None, pages_url: str = "") -> str | No
             s["asof_date"],
             q["is_rebal_today"],
             q["target_weights"],
+            s["presets"]["OIL_SNIPER"]["is_rebal_today"],
+            s["presets"]["OIL_SNIPER"]["target_weights"],
             s["presets"]["OIL_WEEKLY"]["is_rebal_today"],
-            s["presets"]["OIL_DUAL"]["is_rebal_today"],
             q.get("blockers", []),
             s.get("warnings", []),
         )
@@ -41,26 +42,28 @@ def build_message(cur: dict, prev: dict | None, pages_url: str = "") -> str | No
     w_now = p_std["target_weights"]["2038"] * 100
     w_prev = p_std["prev_target_weights"]["2038"] * 100
     ind = p_std["live_indicators"]
-    mac_s = "开" if ind["engine_mac"]["on"] else "关"
-    don_s = "开" if ind["engine_donch"]["on"] else "关"
+    hl_s = "开" if ind["engine_hl"]["on"] else ("门控亮" if ind["engine_hl"]["gate_on"] else "关")
+    ma_s = "开" if ind["engine_ma"]["on"] else ("门控亮" if ind["engine_ma"]["gate_on"] else "关")
+    ch = ind["channel"]
+    clx = ind["climax"]
+    exit_lbl = f"L{ch['active_exit_window']}={ch['active_exit_px']:.0f}" + ("(大5浪加速收紧)" if clx["active"] else "")
 
-    if blockers and (rebal_std or rebal_wk or rebal_ds):
-        lines = [f"【方案 2038 信号异常】{cur['asof_date']}", "⛔ 信号日收盘价不完整，请先不要下单"]
-    elif rebal_std:
+    if blockers and (rebal_std or rebal_sn or rebal_wk):
+        lines = [f"【方案 2038 V2 信号异常】{cur['asof_date']}", "⛔ 信号日收盘价不完整，请先不要下单"]
+    elif rebal_std or rebal_sn:
         lines = [
-            f"【方案 2038-Std 信号切换 · 调仓提醒】{cur['asof_date']}",
-            f"2038.T 目标仓位: {w_prev:.0f}% → {w_now:.0f}%（现金 {p_std['target_cash']*100:.0f}%）",
-            f"双引擎: MAC(10/30)={mac_s} | Donchian(20/10)={don_s}",
+            f"【方案 2038 V2 大浪出击/撤退提醒】{cur['asof_date']}",
+            f"当前阶段: {ind['wave_stage']}",
+            f"2038-Std 目标: {w_prev:.0f}% → {w_now:.0f}%（现金 {p_std['target_cash']*100:.0f}%）| Sniper: {p_sn['target_weights']['2038']*100:.0f}%",
+            f"双引擎: 结构HL(40/100)={hl_s} | 周期SMA(20>60)={ma_s} | 突破H40={ch['high_enter']:.0f} / 离场{exit_lbl}",
         ]
-    elif rebal_wk or rebal_ds:
-        tags = []
-        if rebal_wk:
-            tags.append(f"周频 2038-W 目标 {p_wk['target_weights']['2038']*100:.0f}%")
-        if rebal_ds:
-            tags.append(f"双切片 2038-DS 目标 {p_ds['target_weights']['2038']*100:.1f}%")
-        lines = [f"【方案 2038 定期调仓日】{cur['asof_date']}", "；".join(tags)]
+    elif rebal_wk:
+        lines = [
+            f"【方案 2038-W 周度大浪巡检日】{cur['asof_date']}",
+            f"周频 2038-W 目标: {p_wk['target_weights']['2038']*100:.0f}%（{ind['wave_stage']}）",
+        ]
     else:
-        lines = [f"【方案 2038 数据/折溢价提醒】{cur['asof_date']}（今日 2038-Std 目标维持 {w_now:.0f}%）"]
+        lines = [f"【方案 2038 V2 数据/折溢价提醒】{cur['asof_date']}（今日 2038-Std 目标维持 {w_now:.0f}%）"]
 
     lines += [f"⛔ {b}" for b in blockers] + [f"⚠️ {w}" for w in warns]
     if pages_url:
@@ -84,7 +87,7 @@ def main() -> None:
     elif not hook:
         print("::warning::NOTIFY_WEBHOOK 未设置，下面这条提醒没有发出去：" + msg.replace("\n", " / "))
     else:
-        body = json.dumps({"content": msg, "text": msg, "msgtype": "text", "title": "方案2038 提醒"}).encode()
+        body = json.dumps({"content": msg, "text": msg, "msgtype": "text", "title": "方案2038 V2 提醒"}).encode()
         req = urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "oil-2038-signal"})
         urllib.request.urlopen(req, timeout=15)
         print("Notification sent.")
