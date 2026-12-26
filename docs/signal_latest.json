@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
   "strategy_version": "V4_WAVE35_VOLCLX",
-  "generated_at_jst": "2026-12-26 23:58 JST",
-  "asof_date": "2026-12-26",
+  "generated_at_jst": "2026-12-27 00:06 JST",
+  "asof_date": "2026-12-27",
   "data_source": "nomura_nav+yahoo_live",
   "last_tokyo_date": "2026-12-25",
   "official_nav_date": "2026-12-24",
@@ -10,7 +10,7 @@
     "cur_month": "2026-12",
     "today_td_num": 19,
     "is_tse_open_today": false,
-    "today_weekday": "周六",
+    "today_weekday": "周日",
     "is_week_first_day": false
   },
   "rebal_schedule": {
@@ -451,6 +451,11 @@
         "date": "2028-01-04",
         "tranche": "W",
         "signal_date": "2027-12-30"
+      },
+      {
+        "date": "2028-01-11",
+        "tranche": "W",
+        "signal_date": "2028-01-07"
       }
     ]
   },
@@ -893,7 +898,7 @@
       "blockers": [],
       "next_rebal": {
         "is_tse_open_today": false,
-        "today_weekday": "周六",
+        "today_weekday": "周日",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
         "next_rebal_label": "每日收盘后巡检（仅大浪信号切换时下单）",
@@ -1076,7 +1081,7 @@
       "blockers": [],
       "next_rebal": {
         "is_tse_open_today": false,
-        "today_weekday": "周六",
+        "today_weekday": "周日",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
         "next_rebal_label": "每日收盘后巡检（仅大浪信号切换时下单）",
@@ -1259,7 +1264,7 @@
       "blockers": [],
       "next_rebal": {
         "is_tse_open_today": false,
-        "today_weekday": "周六",
+        "today_weekday": "周日",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
         "next_rebal_label": "周度大浪巡检（每周首个东证交易日）",
@@ -1442,7 +1447,7 @@
       "blockers": [],
       "next_rebal": {
         "is_tse_open_today": false,
-        "today_weekday": "周六",
+        "today_weekday": "周日",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
         "next_rebal_label": "每日收盘后巡检（仅大浪信号切换时下单）",
