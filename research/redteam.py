@@ -1,20 +1,22 @@
-"""Comprehensive 12-round institutional red-team audit & verification for Scheme 2038 V4
-(Volatility-Adaptive 3-Phase Wave-3/Wave-5 Cyclical Oil CTA).
+"""Comprehensive 14-round institutional red-team audit & verification for Scheme 2038 V5
+(4-Phase Progressive Blow-Off Harvest + Weekly GTC Hard Stop Cyclical Oil CTA).
 
 Audits:
   1. Finalist head-to-head (Full 2014-06..2026-12, Design IS 2014-2020, Blind OOS 2021-2026, Pre-2013 & 24.8y Multi-Cycle)
-     comparing V4 presets vs V3_STD, V2_STD, V1_STD, BM_3_6_12_DS50, BH50, BH100
+     comparing V5 presets vs V4_STD, V4_WEEKLY, V3_STD, V2_STD, V1_STD, BM_3_6_12_DS50, BH50, BH100
   2. True execution delay (+0d, +1d, +2d Tokyo days), T-Open morning gap proxy, and integer 1-unit lot rounding
   3. Warmed live TSE exchange OHLC verification on real 2038.T (real Open fills vs official NAV)
   4. Transaction cost & slippage stress test (0.01%..0.50% one-side) + Tax regime (0%, 20.315%, 3y carry)
-  5. No-Trade Band sensitivity & Mon-Fri Weekday Luck (V4 Weekly)
+  5. No-Trade Band sensitivity & Mon-Fri Weekday Luck (V5 Weekly GTC vs V4 Pure Weekly)
   6. 7 Major Crude Oil Historical Crisis Stress Tests + 2020-03-09 (-69.8%) Shock Replay
-  7. Year-by-year performance table (2014..2026) + Wave statistics + Block Bootstrap (vs V3, V2, V1, BH50, BH100)
-  8. Anti-Overfitting Suite: Textbook Bailey & López de Prado (2014) PSR / DSR (N=50) + CSCV PBO (M=36, S=10 & S=8)
+  7. Year-by-year performance table (2014..2026) + Wave statistics + Block Bootstrap (vs V4, V3, V2, V1, BH50, BH100)
+  8. Anti-Overfitting Suite: Textbook Bailey & López de Prado (2014) PSR / DSR (honest N=65) + CSCV PBO (M=36 & M=72, S=10 & S=8)
   9. 24.8-Year Multi-Cycle Super-Cycle Table (2002-2026) + Expanding Walk-Forward OOS (2008-2026)
  10. Real Cross-Strategy Portfolio Synergy with yijie119/scheme-a-signal (when sibling repo data is available)
  11. Market Regime Decomposition Matrix (Calm Bull / High-Vol Bull / Calm Bear / Crisis Bear) & Wave Ledger MFE/MAE
  12. Real TSE 2038.T Exchange Microstructure & Empirical Limit-Order Fill-Rate Audit (NAV premium, gaps, volume, fills)
+ 13. Institutional Tail-Risk Scorecard (Sortino, CVaR 95/99, Ulcer, Martin, Omega, Max Recovery) & Hansen's SPA (5,000 draws)
+ 14. 2038.T AUM Capacity Audit, 1699.T vs 2038.T Contango/Itô Decay Attribution & Japanese Tax-Drag Decomposition
 """
 from __future__ import annotations
 
@@ -42,10 +44,10 @@ PRE_END = "2013-04-18"
 
 PRESET_KEYS = ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER")
 PRESET_NAMES = {
-    "OIL_STD": "方案 2038-Std（V4 均衡主推 · 50%上限 · 波动自适应三阶段大3/5浪）",
-    "OIL_AGG": "方案 2038-Agg（V4 进攻高波 · 70%上限 · 波动自适应三阶段大3/5浪）",
-    "OIL_WEEKLY": "方案 2038-W（V4 极简周频 · 50%上限 · 每周一检）",
-    "OIL_SNIPER": "方案 2038-Sniper（V4 严选狙击 · 60%上限 · 双门控交集）",
+    "OIL_STD": "方案 2038-Std（V5 均衡主推 · 50%上限 · 四阶段递进止盈大3/5浪）",
+    "OIL_AGG": "方案 2038-Agg（V5 进攻高波 · 70%上限 · 四阶段递进止盈大3/5浪）",
+    "OIL_WEEKLY": "方案 2038-W（V5 周频+日度逆指値 · 50%上限 · 周一入场+日止损）",
+    "OIL_SNIPER": "方案 2038-Sniper（V5 严选狙击 · 60%上限 · 双门控交集四阶段）",
 }
 
 CRISIS_WINDOWS = [
@@ -253,23 +255,22 @@ def compute_scheme_a_synergy(eq_oil_std: pd.Series, eq_oil_agg: pd.Series, eq_oi
     }
 
 
-def compute_regime_matrix(m_nav: bt.Market, r_v4: bt.Result, r_v3: bt.Result, r_bh: bt.Result) -> list[dict]:
+def compute_regime_matrix(m_nav: bt.Market, r_v5: bt.Result, r_v4: bt.Result, r_bh: bt.Result) -> list[dict]:
     """Decompose 2014-2026 performance into 4 orthogonal causal market regimes (RV60 x SMA200)."""
     px = pd.Series(m_nav.close, index=m_nav.days, dtype=float)
     sma200 = px.rolling(200).mean().shift(1)
     rv60 = (px.pct_change().rolling(60).std(ddof=1) * math.sqrt(252.0)).shift(1)
 
-    idx = r_v4.equity.index
+    ret_v5 = r_v5.equity.pct_change().dropna()
     ret_v4 = r_v4.equity.pct_change().dropna()
-    ret_v3 = r_v3.equity.pct_change().dropna()
     ret_bh = r_bh.equity.pct_change().dropna()
-    common = ret_v4.index
+    common = ret_v5.index
     above200 = (px.shift(1).reindex(common) > sma200.reindex(common)).fillna(False)
-    calm_vol = (rv60.reindex(common) < 0.54).fillna(False)  # V4 adaptive zone: 1 + 0.65*RV60 < 1.35
+    calm_vol = (rv60.reindex(common) < 0.54).fillna(False)  # V4/V5 adaptive zone: 1 + 0.65*RV60 < 1.35
 
     regimes = [
-        ("低波慢牛 (RV60<54% & >SMA200 · V4自适应生效区)", calm_vol & above200),
-        ("高波急牛 (RV60>=54% & >SMA200 · 封顶1.35x)", (~calm_vol) & above200),
+        ("低波慢牛 (RV60<54% & >SMA200 · 自适应生效区)", calm_vol & above200),
+        ("高波急牛 (RV60>=54% & >SMA200 · 封顶1.35x+战飙1.60x)", (~calm_vol) & above200),
         ("温和熊/震荡 (RV60<54% & <=SMA200)", calm_vol & (~above200)),
         ("高波熊/崩盘 (RV60>=54% & <=SMA200)", (~calm_vol) & (~above200)),
     ]
@@ -286,21 +287,152 @@ def compute_regime_matrix(m_nav: bt.Market, r_v4: bt.Result, r_v3: bt.Result, r_
             exp = float(w_s.reindex(common)[mask].mean() * 100.0)
             return ann, sh, exp
 
-        a4, sh4, e4 = _stat(ret_v4, r_v4.weights)
-        a3, sh3, e3 = _stat(ret_v3, r_v3.weights)
-        ab, shb, _ = _stat(ret_bh, r_bh.weights)
+        a5, sh5, e5 = _stat(ret_v5, r_v5.weights)
+        a4, sh4, _ = _stat(ret_v4, r_v4.weights)
+        ab, _, _ = _stat(ret_bh, r_bh.weights)
         rows.append({
             "市场状态": name,
             "天数": n_d,
             "占比%": round(n_d / len(common) * 100.0, 1),
+            "V5年化%": round(a5, 2),
+            "V5夏普": round(sh5, 2),
+            "V5均仓%": round(e5, 1),
             "V4年化%": round(a4, 2),
             "V4夏普": round(sh4, 2),
-            "V4均仓%": round(e4, 1),
-            "V3年化%": round(a3, 2),
-            "V3夏普": round(sh3, 2),
             "BH100年化%": round(ab, 2),
         })
     return rows
+
+
+def hansen_spa_audit(
+    eq_v5: pd.Series,
+    bench_equities: dict[str, pd.Series | None],
+    family_ret_mat: np.ndarray,
+    avg_block: int = 20,
+    n_boot: int = 5000,
+    seed: int = 203805,
+) -> dict:
+    """Stationary-block bootstrap (Politis-Romano) & Hansen (2005) consistent SPA test in log-return space."""
+    rng = np.random.default_rng(seed)
+    lv5 = np.log(eq_v5 / eq_v5.shift(1)).dropna().to_numpy(dtype=float)
+    n = len(lv5)
+    p_geom = 1.0 / float(avg_block)
+    boot_idx = np.empty((n_boot, n), dtype=np.int32)
+    boot_idx[:, 0] = rng.integers(0, n, size=n_boot)
+    for t in range(1, n):
+        jump = rng.random(n_boot) < p_geom
+        boot_idx[:, t] = np.where(jump, rng.integers(0, n, size=n_boot), (boot_idx[:, t - 1] + 1) % n)
+
+    pairwise = {}
+    for name, eq_b in bench_equities.items():
+        lb = np.zeros_like(lv5) if eq_b is None else np.log(eq_b / eq_b.shift(1)).dropna().to_numpy(dtype=float)
+        d = lv5 - lb
+        mu = float(d.mean())
+        b_null = (d - mu)[boot_idx].mean(axis=1)
+        se = max(float(b_null.std(ddof=1)), 1e-12)
+        t_obs = mu / se
+        p_val = float(np.mean(b_null / se >= t_obs))
+        pairwise[name] = {
+            "log_diff_ann_pp": round(mu * bt.TRADING_DAYS_PER_YEAR * 100.0, 2),
+            "t_stat": round(t_obs, 2),
+            "p_value": round(p_val, 4),
+        }
+
+    # Family-wide Hansen consistent SPA across all M candidate configurations in log-return space
+    lmat = np.log1p(family_ret_mat)
+    family = {}
+    for label, eq_b in [("vs_cash", None), ("vs_bh50", bench_equities.get("BH_50%"))]:
+        lb = np.zeros(n, dtype=float) if eq_b is None else np.log(eq_b / eq_b.shift(1)).dropna().to_numpy(dtype=float)
+        dmat = lmat - lb[:, None]
+        mu_v = dmat.mean(axis=0)
+        se_v = np.empty(dmat.shape[1], dtype=float)
+        t_null_max = np.full(n_boot, -1e9, dtype=float)
+        thresh = math.sqrt(2.0 * math.log(max(math.log(n), 1.5)))
+        for j in range(dmat.shape[1]):
+            dj = dmat[:, j]
+            b_c = (dj - mu_v[j])[boot_idx].mean(axis=1)
+            se_j = max(float(b_c.std(ddof=1)), 1e-12)
+            se_v[j] = se_j
+            # Consistent Hansen recentering: negative-mean models far below 0 stay at mu_v[j]
+            adj = mu_v[j] if mu_v[j] <= -se_j * thresh else 0.0
+            t_null_max = np.maximum(t_null_max, (b_c + adj) / se_j)
+        t_obs_max = float(np.max(mu_v / se_v))
+        p_spa = float(np.mean(t_null_max >= t_obs_max))
+        family[label] = {
+            "m_models": int(dmat.shape[1]),
+            "max_t": round(t_obs_max, 2),
+            "p_value": round(p_spa, 4),
+        }
+    return {"n_boot": n_boot, "avg_block": avg_block, "pairwise": pairwise, "family": family}
+
+
+def audit_capacity_and_decay(
+    m_nav: bt.Market,
+    r_std: bt.Result,
+    r_pretax: bt.Result,
+    r_carry: bt.Result,
+    data_dir: Path = bt.DATA_DIR,
+) -> dict:
+    """Round 14: 2038.T AUM capacity audit, 1699.T vs 2038.T structural decay attribution & tax drag."""
+    df2038 = pd.read_csv(data_dir / "2038.csv", parse_dates=["Date"], index_col="Date").sort_index()
+    yen_vol = (df2038["Close"] * df2038["Volume"]).dropna()
+    med_yen = float(yen_vol.median())
+    p25_yen = float(yen_vol.quantile(0.25))
+    p10_yen = float(yen_vol.quantile(0.10))
+    cap_rows = []
+    for pr in (0.01, 0.03, 0.05):
+        # Single-day full 50% target flip => max account AUM = (daily_yen * pr) / 0.50
+        cap_rows.append({
+            "participation_pct": int(pr * 100),
+            "median_day_aum_man": round((med_yen * pr / 0.50) / 1e4, 0),
+            "p25_day_aum_man": round((p25_yen * pr / 0.50) / 1e4, 0),
+            "p10_quiet_aum_man": round((p10_yen * pr / 0.50) / 1e4, 0),
+        })
+
+    # Clean structural decay attribution using real 1699.T (1x WTI ETF) vs real 2038.T (2x Dubai ETN)
+    e1699 = pd.read_csv(data_dir / "1699.csv", parse_dates=["Date"], index_col="Date").sort_index()["Close"].dropna()
+    clf = pd.read_csv(data_dir / "CLF.csv", parse_dates=["Date"], index_col="Date").sort_index()["Close"].dropna()
+    fx = pd.read_csv(data_dir / "USDJPY.csv", parse_dates=["Date"], index_col="Date").sort_index()["Close"].dropna()
+    nav_s = pd.Series(m_nav.close, index=m_nav.days).loc[FULL_START:METRICS_END]
+    idx_e = nav_s.index.intersection(e1699.index)
+    s1699 = e1699.reindex(idx_e)
+    s2038 = nav_s.reindex(idx_e)
+    spot_jpy = clf.reindex(idx_e, method="ffill") * fx.reindex(idx_e, method="ffill")
+    r1x = s1699.pct_change().fillna(0.0)
+    theo_2x_1699 = (1.0 + 2.0 * r1x).cumprod()
+    yrs = (idx_e[-1] - idx_e[0]).days / 365.25
+    cagr_spot = float((spot_jpy.iloc[-1] / spot_jpy.iloc[0]) ** (1.0 / yrs) - 1.0)
+    cagr_1699 = float((s1699.iloc[-1] / s1699.iloc[0]) ** (1.0 / yrs) - 1.0)
+    cagr_2x_vol = float((theo_2x_1699.iloc[-1]) ** (1.0 / yrs) - 1.0)
+    cagr_2038 = float((s2038.iloc[-1] / s2038.iloc[0]) ** (1.0 / yrs) - 1.0)
+
+    return {
+        "turnover_median_oku": round(med_yen / 1e8, 2),
+        "turnover_p25_oku": round(p25_yen / 1e8, 2),
+        "turnover_p10_oku": round(p10_yen / 1e8, 2),
+        "capacity_table": cap_rows,
+        "structural_decay": {
+            "years": round(yrs, 2),
+            "spot_1x_cagr_pct": round(cagr_spot * 100.0, 2),
+            "etf_1699_1x_cagr_pct": round(cagr_1699 * 100.0, 2),
+            "roll_and_fee_1x_drag_pp": round((cagr_1699 - cagr_spot) * 100.0, 2),
+            "theo_2x_1699_cagr_pct": round(cagr_2x_vol * 100.0, 2),
+            "ito_vol_decay_2x_pp": round((cagr_2x_vol - 2.0 * cagr_1699) * 100.0, 2),
+            "actual_2038_nav_cagr_pct": round(cagr_2038 * 100.0, 2),
+            "dubai_vs_wti_basis_pp": round((cagr_2038 - cagr_2x_vol) * 100.0, 2),
+        },
+        "tax_drag": {
+            "pretax_cagr_pct": round(r_pretax.cagr() * 100.0, 2),
+            "pretax_final_man": round(r_pretax.final_after_tax / 1e4, 1),
+            "tokutei_cagr_pct": round(r_std.cagr() * 100.0, 2),
+            "tokutei_final_man": round(r_std.final_after_tax / 1e4, 1),
+            "tokutei_tax_paid_man": round(r_std.tax_paid / 1e4, 1),
+            "tokutei_drag_pp": round((r_std.cagr() - r_pretax.cagr()) * 100.0, 2),
+            "carry3y_cagr_pct": round(r_carry.cagr() * 100.0, 2),
+            "carry3y_final_man": round(r_carry.final_after_tax / 1e4, 1),
+            "carry3y_savings_pp": round((r_carry.cagr() - r_std.cagr()) * 100.0, 2),
+        },
+    }
 
 
 def audit_2038_microstructure(data_dir: Path = bt.DATA_DIR) -> dict:
@@ -370,16 +502,27 @@ def main() -> None:
     m_syn = bt.load_market("synthetic_long")
 
     presets = {k: bt.make_preset_params(k) for k in PRESET_KEYS}
+    v4_std = bt.make_preset_params("V4_STD")
+    v4_wk = bt.make_preset_params("V4_WEEKLY")
     v3_std = bt.make_preset_params("V3_STD")
     v2_std = bt.make_preset_params("V2_STD")
     v1_std = bt.make_preset_params("V1_STD")
     bm_old = bt.Params(signal_type="comp", horizons=(63, 126, 252), max_weight=0.50, rebalance_mode="dual_slice")
 
     # 1. Finalist head-to-head
-    print("=== 1. V4 定稿四档 vs V3 / V2 / V1 / 原版3-6-12M / 买入持有 全周期与三段对比 ===")
+    print("=== 1. V5 定稿四档 vs V4 / V3 / V2 / V1 / 原版3-6-12M / 买入持有 全周期与三段对比 ===")
     rows = []
     full_res: dict[str, bt.Result] = {}
-    for k, p in [*presets.items(), ("V3_STD", v3_std), ("V2_STD", v2_std), ("V1_STD", v1_std), ("BM_3_6_12_DS50", bm_old)]:
+    all_models = [
+        *presets.items(),
+        ("V4_STD", v4_std),
+        ("V4_WEEKLY", v4_wk),
+        ("V3_STD", v3_std),
+        ("V2_STD", v2_std),
+        ("V1_STD", v1_std),
+        ("BM_3_6_12_DS50", bm_old),
+    ]
+    for k, p in all_models:
         rf = bt.run(m_nav, p, FULL_START, METRICS_END)
         ri = bt.run(m_nav, p, FULL_START, IS_END)
         ro = bt.run(m_nav, p, OOS_START, METRICS_END)
@@ -438,8 +581,8 @@ def main() -> None:
     print("\n=== 2. 执行口径与延迟敏感性（真实延迟队列）===")
     exec_rows = []
     exec_summary: dict[str, dict] = {}
-    for k in (*PRESET_KEYS, "V3_STD"):
-        p = presets[k] if k in presets else v3_std
+    for k in (*PRESET_KEYS, "V4_STD", "V4_WEEKLY"):
+        p = presets[k] if k in presets else (v4_std if k == "V4_STD" else v4_wk)
         r_c = bt.run(m_nav, p, FULL_START, METRICS_END)
         r_o = bt.run(m_open, p, FULL_START, METRICS_END)
         r_d1 = bt.run(m_nav, replace(p, delay=1), FULL_START, METRICS_END)
@@ -467,8 +610,8 @@ def main() -> None:
     print(f"\n=== 3. 东证实时盘口 2038.T 纯实盘验证（{live_start} ~ {METRICS_END}，完整200日预热 · 真实 T-Open 成交）===")
     live_rows = []
     live_summary: dict[str, dict] = {}
-    for k in (*PRESET_KEYS, "V3_STD", "V2_STD"):
-        p = presets[k] if k in presets else (v3_std if k == "V3_STD" else v2_std)
+    for k in (*PRESET_KEYS, "V4_STD", "V3_STD"):
+        p = presets[k] if k in presets else (v4_std if k == "V4_STD" else v3_std)
         rl_mkt = bt.run(m_live_warm, replace(p, lot=1), live_start, METRICS_END)
         rl_nav = bt.run(m_nav, replace(p, lot=1), live_start, METRICS_END)
         live_summary[k] = {
@@ -493,41 +636,59 @@ def main() -> None:
     print(pd.DataFrame(live_rows).to_markdown(index=False))
 
     # 4. Friction & Tax sensitivity on OIL_STD
-    print("\n=== 4. 交易滑点摩擦 & 税制敏感性（V4 OIL_STD 主推）===")
+    print("\n=== 4. 交易滑点摩擦 & 税制敏感性（V5 OIL_STD 主推）===")
     p_std = presets["OIL_STD"]
     fric_rows = []
     for c in (0.0001, 0.0005, 0.0010, 0.0020, 0.0030, 0.0050):
         r = bt.run(m_nav, replace(p_std, cost=c), FULL_START, METRICS_END)
         fric_rows.append(_row_metrics(f"单边成本 {c*100:.2f}%", r))
-    for lbl, kw in [
-        ("税前 (0%)", dict(tax=0.0)),
-        ("特定口座 20.315% (默认不结转)", dict(tax=bt.TAX_RATE, carry=False)),
-        ("特定口座 20.315% + 3年繰越控除", dict(tax=bt.TAX_RATE, carry=True)),
+    r_pretax = bt.run(m_nav, replace(p_std, tax=0.0), FULL_START, METRICS_END)
+    r_carry = bt.run(m_nav, replace(p_std, carry=True), FULL_START, METRICS_END)
+    for lbl, rr in [
+        ("税前 (0%)", r_pretax),
+        ("特定口座 20.315% (默认不结转)", full_res["OIL_STD"]),
+        ("特定口座 20.315% + 3年繰越控除", r_carry),
     ]:
-        r = bt.run(m_nav, replace(p_std, **kw), FULL_START, METRICS_END)
-        fric_rows.append(_row_metrics(lbl, r))
+        fric_rows.append(_row_metrics(lbl, rr))
     print(pd.DataFrame(fric_rows).to_markdown(index=False))
 
-    # 5. Band sensitivity & Weekday luck
-    print("\n=== 5A. 防抖缓冲带敏感性（V4 OIL_STD）===")
+    # 5. Band sensitivity & Weekday luck (V5 Weekly GTC vs V4 Pure Weekly)
+    print("\n=== 5A. 防抖缓冲带敏感性（V5 OIL_STD）===")
     band_rows = [
         _row_metrics(f"Band {b*100:.0f}%", bt.run(m_nav, replace(p_std, band=b), FULL_START, METRICS_END))
         for b in (0.0, 0.05, 0.08, 0.10, 0.12, 0.15)
     ]
     print(pd.DataFrame(band_rows).to_markdown(index=False))
 
-    print("\n=== 5B. 周频工作日运气分布（V4 周一～周五 5 组）===")
+    print("\n=== 5B. 周频工作日运气分布（V5 周频+逆指値 vs V4 纯周频 · 周一～周五 5 组）===")
     p_w = presets["OIL_WEEKLY"]
-    w_cagrs = [bt.run(m_nav, replace(p_w, week_offset=o), FULL_START, METRICS_END).cagr() * 100 for o in range(5)]
+    v5_w_res = [bt.run(m_nav, replace(p_w, week_offset=o), FULL_START, METRICS_END) for o in range(5)]
+    v4_w_res = [bt.run(m_nav, replace(v4_wk, week_offset=o), FULL_START, METRICS_END) for o in range(5)]
+    w_cagrs = [r.cagr() * 100 for r in v5_w_res]
+    w_mdds = [r.maxdd() * 100 for r in v5_w_res]
+    w_shs = [r.sharpe() for r in v5_w_res]
+    v4w_cagrs = [r.cagr() * 100 for r in v4_w_res]
+    v4w_mdds = [r.maxdd() * 100 for r in v4_w_res]
     luck_summary = {
         "weekly": [round(min(w_cagrs), 2), round(max(w_cagrs), 2), round(float(np.mean(w_cagrs)), 2)],
         "weekly_by_day": [round(x, 2) for x in w_cagrs],
+        "weekly_mdd_by_day": [round(x, 1) for x in w_mdds],
+        "weekly_mdd_mean": round(float(np.mean(w_mdds)), 1),
+        "weekly_sharpe_mean": round(float(np.mean(w_shs)), 2),
+        "v4_pure_weekly_mean_cagr": round(float(np.mean(v4w_cagrs)), 2),
+        "v4_pure_weekly_mean_mdd": round(float(np.mean(v4w_mdds)), 1),
     }
-    print(f"  V4 周频 (周一~周五 5组): 均值 {luck_summary['weekly'][2]:+.2f}%, 区间 {luck_summary['weekly'][0]:+.2f}% ~ {luck_summary['weekly'][1]:+.2f}% ({luck_summary['weekly_by_day']})")
+    print(
+        f"  V5 周频+逆指値 (周一~周五): 均值 {luck_summary['weekly'][2]:+.2f}% (区间 {luck_summary['weekly'][0]:+.2f}% ~ {luck_summary['weekly'][1]:+.2f}%) "
+        f"| 平均回撤 {luck_summary['weekly_mdd_mean']:.1f}% | 平均夏普 {luck_summary['weekly_sharpe_mean']:.2f}"
+    )
+    print(
+        f"  对照 V4 纯周频 (无逆指値):  均值 {luck_summary['v4_pure_weekly_mean_cagr']:+.2f}% | 平均回撤 {luck_summary['v4_pure_weekly_mean_mdd']:.1f}%"
+    )
 
     # 6. 7 Major Oil Crisis Stress Tests + 2020-03-09 Shock Replay
     print("\n=== 6A. 7 大原油历史周期压力测试（区间累计收益 / 区间最大回撤）===")
-    cols = ["OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER", "V3_STD", "V2_STD", "V1_STD", "BH_100%_2038"]
+    cols = ["OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER", "V4_STD", "V3_STD", "V2_STD", "BH_100%_2038"]
     stress_rows = []
     for lbl, s_dt, e_dt in CRISIS_WINDOWS:
         row = {"阶段": lbl}
@@ -570,7 +731,8 @@ def main() -> None:
     r_std = full_res["OIL_STD"].equity.pct_change().dropna().to_numpy()
     boot_summary = {}
     for key_b, lbl, rb in [
-        ("vs_v3", "vs 上代 V3 (固定1.35x)", full_res["V3_STD"].equity.pct_change().dropna().to_numpy()),
+        ("vs_v4", "vs 上代 V4 (3阶段)", full_res["V4_STD"].equity.pct_change().dropna().to_numpy()),
+        ("vs_v3", "vs 旧版 V3 (固定1.35x)", full_res["V3_STD"].equity.pct_change().dropna().to_numpy()),
         ("vs_v2", "vs 旧版 V2 (仅L5收紧)", full_res["V2_STD"].equity.pct_change().dropna().to_numpy()),
         ("vs_v1", "vs 旧版 V1 (MAC+Don20)", full_res["V1_STD"].equity.pct_change().dropna().to_numpy()),
         ("vs_bh50", "vs 买入持有 50% 2038", full_res["BH_50%_2038"].equity.pct_change().dropna().to_numpy()),
@@ -580,49 +742,60 @@ def main() -> None:
         bb = block_bootstrap_diff(r_std, rb)
         boot_summary[key_b] = {k: round(v, 2) for k, v in bb.items()}
         print(
-            f"  V4 OIL_STD {lbl:22s}: 年化差中位 {bb['p50_pp']:+.2f}pp, 90%CI [{bb['p5_pp']:+.1f}, {bb['p95_pp']:+.1f}]pp, "
+            f"  V5 OIL_STD {lbl:22s}: 年化差中位 {bb['p50_pp']:+.2f}pp, 90%CI [{bb['p5_pp']:+.1f}, {bb['p95_pp']:+.1f}]pp, "
             f"胜率 {bb['prob_beat_pct']:.1f}% | 回撤改善中位 {bb['dd_median_pp']:+.1f}pp (更浅率 {bb['dd_shallower_pct']:.1f}%)"
         )
 
-    # 8. Anti-Overfitting Suite: Textbook PSR/DSR (N=50 trials) + CSCV PBO (M=36 configs)
-    print("\n=== 8. 防过拟合审计：教科书级 PSR/DSR (N=50) 与 CSCV 过拟合概率 (M=36) ===")
-    grid_rets = []
+    # 8. Anti-Overfitting Suite: Textbook PSR/DSR (honest N=65 cumulative trials) + CSCV PBO (M=36 & M=72)
+    print("\n=== 8. 防过拟合审计：教科书级 PSR/DSR (诚实累计 N=65) 与 CSCV PBO (M=36 & M=72) ===")
+    grid36, grid72 = [], []
     for ew in (30, 40, 50):
         for rvz in (0.60, 0.65, 0.70):
             for cs in (0.50, 1.00):
                 for ch in (None, 1.75):
-                    sub_hl = replace(p_std.blend[0], enter_window=ew, climax_rv_z=rvz, climax_scale=cs, cycle_hi=ch)
-                    sub_ma = replace(p_std.blend[1], enter_window=ew, climax_rv_z=rvz, climax_scale=cs, cycle_hi=ch)
-                    rr = bt.run(m_nav, replace(p_std, blend=(sub_hl, sub_ma)), FULL_START, METRICS_END)
-                    grid_rets.append(rr.equity.pct_change().dropna().to_numpy())
-    m_mat = np.column_stack(grid_rets)
-    emp_srs = m_mat.mean(axis=0) / m_mat.std(axis=0, ddof=1)
+                    sm_on = 1.60 if cs < 1.0 else None
+                    sub_hl_on = replace(p_std.blend[0], enter_window=ew, climax_rv_z=rvz, climax_scale=cs, super_climax_mult=sm_on, cycle_hi=ch)
+                    sub_ma_on = replace(p_std.blend[1], enter_window=ew, climax_rv_z=rvz, climax_scale=cs, super_climax_mult=sm_on, cycle_hi=ch)
+                    rr_on = bt.run(m_nav, replace(p_std, blend=(sub_hl_on, sub_ma_on)), FULL_START, METRICS_END).equity.pct_change().dropna().to_numpy()
+                    grid36.append(rr_on)
+                    grid72.append(rr_on)
+
+                    sub_hl_off = replace(sub_hl_on, super_climax_mult=None)
+                    sub_ma_off = replace(sub_ma_on, super_climax_mult=None)
+                    rr_off = bt.run(m_nav, replace(p_std, blend=(sub_hl_off, sub_ma_off)), FULL_START, METRICS_END).equity.pct_change().dropna().to_numpy()
+                    grid72.append(rr_off)
+    m_mat36 = np.column_stack(grid36)
+    m_mat72 = np.column_stack(grid72)
+    emp_srs = m_mat36.mean(axis=0) / m_mat36.std(axis=0, ddof=1)
     emp_var = float(np.var(emp_srs, ddof=1))
 
-    pbo_10 = cscv_pbo(m_mat, s_blocks=10)
-    pbo_8 = cscv_pbo(m_mat, s_blocks=8)
-    dsr_std_emp = psr_dsr_metrics(r_std, n_trials=50, sr_trials_var=emp_var)
-    dsr_std_null = psr_dsr_metrics(r_std, n_trials=50, sr_trials_var=None)
-    dsr_v3_null = psr_dsr_metrics(full_res["V3_STD"].equity.pct_change().dropna().to_numpy(), n_trials=50, sr_trials_var=None)
-    dsr_v2_null = psr_dsr_metrics(full_res["V2_STD"].equity.pct_change().dropna().to_numpy(), n_trials=50, sr_trials_var=None)
-    print(f"  V4 OIL_STD: AnnSR={dsr_std_emp['sr_ann']:.2f}, Skew={dsr_std_emp['skew']:+.2f}, Kurt={dsr_std_emp['kurt']:.1f}")
+    pbo_10 = cscv_pbo(m_mat36, s_blocks=10)
+    pbo_8 = cscv_pbo(m_mat36, s_blocks=8)
+    pbo_72_10 = cscv_pbo(m_mat72, s_blocks=10)
+    dsr_std_emp = psr_dsr_metrics(r_std, n_trials=65, sr_trials_var=emp_var)
+    dsr_std_null = psr_dsr_metrics(r_std, n_trials=65, sr_trials_var=None)
+    dsr_v4_null = psr_dsr_metrics(full_res["V4_STD"].equity.pct_change().dropna().to_numpy(), n_trials=65, sr_trials_var=None)
+    dsr_v3_null = psr_dsr_metrics(full_res["V3_STD"].equity.pct_change().dropna().to_numpy(), n_trials=65, sr_trials_var=None)
+    print(f"  V5 OIL_STD: AnnSR={dsr_std_emp['sr_ann']:.2f}, Skew={dsr_std_emp['skew']:+.2f}, Kurt={dsr_std_emp['kurt']:.1f}")
     print(
-        f"    PSR(SR>0)={dsr_std_emp['psr_pct']:.1f}% | DSR(N=50,经验方差)={dsr_std_emp['dsr_pct']:.1f}% (SR*={dsr_std_emp['sr_star_ann']:.2f}) "
-        f"| DSR(N=50,独立零假设)={dsr_std_null['dsr_pct']:.1f}% (V3 {dsr_v3_null['dsr_pct']:.1f}%, V2 {dsr_v2_null['dsr_pct']:.1f}%)"
+        f"    PSR(SR>0)={dsr_std_emp['psr_pct']:.1f}% | DSR(N=65,经验方差)={dsr_std_emp['dsr_pct']:.1f}% (SR*={dsr_std_emp['sr_star_ann']:.2f}) "
+        f"| DSR(N=65,独立零假设)={dsr_std_null['dsr_pct']:.1f}% (V4 {dsr_v4_null['dsr_pct']:.1f}%, V3 {dsr_v3_null['dsr_pct']:.1f}%)"
     )
     print(f"  CSCV PBO (M=36, S=10, 252切分): PBO={pbo_10['pbo_pct']:.1f}% | 样本外中位夏普={pbo_10['median_oos_sharpe']:.2f} | 样本外正夏普概率={pbo_10['prob_pos_oos_pct']:.1f}%")
     print(f"  CSCV PBO (M=36, S=8,  70切分):  PBO={pbo_8['pbo_pct']:.1f}% | 样本外中位夏普={pbo_8['median_oos_sharpe']:.2f} | 样本外正夏普概率={pbo_8['prob_pos_oos_pct']:.1f}%")
+    print(f"  CSCV PBO (M=72含V4/V5, S=10):   PBO={pbo_72_10['pbo_pct']:.1f}% | 样本外中位夏普={pbo_72_10['median_oos_sharpe']:.2f} | 样本外正夏普概率={pbo_72_10['prob_pos_oos_pct']:.1f}%")
 
     # 9. 24.8-Year Multi-Cycle & Expanding Walk-Forward (2008-2026)
     print("\n=== 9A. 24.8 年四大油价超级周期对照（2002-03 ~ 2026-12，含-6.8%/年展期与费率拖累）===")
-    r_v4_24 = bt.run(m_syn, p_std, PRE_START, METRICS_END)
+    r_v5_24 = bt.run(m_syn, p_std, PRE_START, METRICS_END)
+    r_v4_24 = bt.run(m_syn, v4_std, PRE_START, METRICS_END)
     r_v3_24 = bt.run(m_syn, v3_std, PRE_START, METRICS_END)
     r_v2_24 = bt.run(m_syn, v2_std, PRE_START, METRICS_END)
     r_bh_24 = bt.buy_hold(m_syn, PRE_START, METRICS_END, weight=1.0)
     mc_rows = []
     for lbl, s_dt, e_dt in MULTICYCLE_ERAS:
         row = {"历史超级周期": lbl}
-        for name, rr in [("V4 OIL_STD", r_v4_24), ("V3 OIL_STD", r_v3_24), ("V2 OIL_STD", r_v2_24), ("BH 100%", r_bh_24)]:
+        for name, rr in [("V5 OIL_STD", r_v5_24), ("V4 OIL_STD", r_v4_24), ("V3 OIL_STD", r_v3_24), ("V2 OIL_STD", r_v2_24), ("BH 100%", r_bh_24)]:
             eq = rr.equity.loc[s_dt:e_dt]
             tot = (eq.iloc[-1] / eq.iloc[0] - 1.0) * 100.0
             dd = (eq / eq.cummax() - 1.0).min() * 100.0
@@ -638,13 +811,13 @@ def main() -> None:
         ("2020-2022", "2020-01-06", "2022-12-30"),
         ("2023-2026", "2023-01-04", METRICS_END),
     ]
-    cands = [(rvz, ch) for rvz in (0.60, 0.65, 0.70) for ch in (1.65, 1.75, 1.85)]
+    cands = [(rvz, sm) for rvz in (0.60, 0.65, 0.70) for sm in (1.55, 1.60, 1.65)]
     cand_24 = {}
-    for rvz, ch in cands:
-        sub_hl = replace(p_std.blend[0], climax_rv_z=rvz, cycle_hi=ch)
-        sub_ma = replace(p_std.blend[1], climax_rv_z=rvz, cycle_hi=ch)
-        cand_24[(rvz, ch)] = bt.run(m_syn, replace(p_std, blend=(sub_hl, sub_ma)), PRE_START, METRICS_END)
-    wf_daily, fx4_daily, fx3_daily, v2_daily = [], [], [], []
+    for rvz, sm in cands:
+        sub_hl = replace(p_std.blend[0], climax_rv_z=rvz, super_climax_mult=sm)
+        sub_ma = replace(p_std.blend[1], climax_rv_z=rvz, super_climax_mult=sm)
+        cand_24[(rvz, sm)] = bt.run(m_syn, replace(p_std, blend=(sub_hl, sub_ma)), PRE_START, METRICS_END)
+    wf_daily, fx5_daily, fx4_daily, fx3_daily = [], [], [], []
     for blbl, bs, be in wf_blocks:
         best_c, best_sr = None, -99.0
         for c, rr in cand_24.items():
@@ -653,23 +826,23 @@ def main() -> None:
             if sr > best_sr:
                 best_sr, best_c = sr, c
         ow = cand_24[best_c].equity.loc[bs:be].pct_change().dropna()
+        of5 = r_v5_24.equity.loc[bs:be].pct_change().dropna()
         of4 = r_v4_24.equity.loc[bs:be].pct_change().dropna()
         of3 = r_v3_24.equity.loc[bs:be].pct_change().dropna()
-        ov = r_v2_24.equity.loc[bs:be].pct_change().dropna()
         wf_daily.append(ow)
+        fx5_daily.append(of5)
         fx4_daily.append(of4)
         fx3_daily.append(of3)
-        v2_daily.append(ov)
         print(
-            f"  OOS {blbl} | 盲选 {best_c}: {(np.prod(1+ow)-1)*100:+6.1f}% | 固定V4(0.65,1.75): {(np.prod(1+of4)-1)*100:+6.1f}% "
-            f"| 固定V3: {(np.prod(1+of3)-1)*100:+6.1f}% | V2: {(np.prod(1+ov)-1)*100:+6.1f}%"
+            f"  OOS {blbl} | 盲选 {best_c}: {(np.prod(1+ow)-1)*100:+6.1f}% | 固定V5(0.65,1.60): {(np.prod(1+of5)-1)*100:+6.1f}% "
+            f"| 固定V4: {(np.prod(1+of4)-1)*100:+6.1f}% | V3: {(np.prod(1+of3)-1)*100:+6.1f}%"
         )
     wf_stats = {}
     for k_wf, lbl, s_r in [
         ("wf_blind", "盲选拼接 WF (2008-26)", pd.concat(wf_daily)),
+        ("v5_fixed", "固定 V5 (2008-26)", pd.concat(fx5_daily)),
         ("v4_fixed", "固定 V4 (2008-26)", pd.concat(fx4_daily)),
         ("v3_fixed", "固定 V3 (2008-26)", pd.concat(fx3_daily)),
-        ("v2_base", "旧版 V2 (2008-26)", pd.concat(v2_daily)),
     ]:
         eq = (1.0 + s_r).cumprod()
         yrs = (eq.index[-1] - eq.index[0]).days / 365.25
@@ -680,13 +853,13 @@ def main() -> None:
         print(f"  => {lbl:22s}: 年化 {cagr:+.2f}% | 回撤 {mdd:.1f}% | 夏普 {sh:.2f}")
 
     # 10. Real Portfolio Synergy with scheme-a-signal
-    synergy = compute_scheme_a_synergy(full_res["OIL_STD"].equity, full_res["OIL_AGG"].equity, r_v4_24.equity)
+    synergy = compute_scheme_a_synergy(full_res["OIL_STD"].equity, full_res["OIL_AGG"].equity, r_v5_24.equity)
     if synergy is not None:
         print("\n=== 10. 与 yijie119/scheme-a-signal 真实组合协同（季度再平衡，0.10%换仓摩擦）===")
         for key_s, title_s in [
-            ("std_2014_2026", "2014–2026: 方案 A (1579 双信号各半) + 方案 2038 V4 Std"),
-            ("agg_2014_2026", "2014–2026: 方案 A (1579 双信号各半) + 方案 2038 V4 Agg"),
-            ("std_2002_2026", "2002–2026 (24.8年): 方案 A (1579 双信号各半) + 方案 2038 V4 Std"),
+            ("std_2014_2026", "2014–2026: 方案 A (1579 双信号各半) + 方案 2038 V5 Std"),
+            ("agg_2014_2026", "2014–2026: 方案 A (1579 双信号各半) + 方案 2038 V5 Agg"),
+            ("std_2002_2026", "2002–2026 (24.8年): 方案 A (1579 双信号各半) + 方案 2038 V5 Std"),
         ]:
             block_s = synergy[key_s]
             print(f"  [{title_s}] 日相关={block_s['corr_all']:+.3f} | 方案A回撤期(>5%)相关={block_s['corr_stress']:+.3f}")
@@ -694,23 +867,23 @@ def main() -> None:
 
     # 11. Market Regime Decomposition Matrix & Wave Ledger MFE/MAE
     print("\n=== 11A. 市场状态四象限分解（RV60 54% 自适应分界 × SMA200 牛熊分界）===")
-    regime_rows = compute_regime_matrix(m_nav, full_res["OIL_STD"], full_res["V3_STD"], full_res["BH_100%_2038"])
+    regime_rows = compute_regime_matrix(m_nav, full_res["OIL_STD"], full_res["V4_STD"], full_res["BH_100%_2038"])
     print(pd.DataFrame(regime_rows).to_markdown(index=False))
 
-    print("\n=== 11B. V4 OIL_STD 完整波段账本统计（MFE / MAE / 盈亏比）===")
-    ws4 = full_res["OIL_STD"].wave_summary()
-    ws3 = full_res["V3_STD"].wave_summary()
-    ledger4 = full_res["OIL_STD"].wave_ledger()
-    top5 = sorted(ledger4, key=lambda x: x["pnl_pct"], reverse=True)[:5]
-    bot5 = sorted(ledger4, key=lambda x: x["pnl_pct"])[:5]
+    print("\n=== 11B. V5 OIL_STD 完整波段账本统计（MFE / MAE / 盈亏比）===")
+    ws5 = full_res["OIL_STD"].wave_summary()
+    ws4 = full_res["V4_STD"].wave_summary()
+    ledger5 = full_res["OIL_STD"].wave_ledger()
+    top5 = sorted(ledger5, key=lambda x: x["pnl_pct"], reverse=True)[:5]
+    bot5 = sorted(ledger5, key=lambda x: x["pnl_pct"])[:5]
     print(
-        f"  V4 OIL_STD: {ws4['count']} 波 | 胜率 {ws4['win_rate']*100:.1f}% ({ws4['wins']}/{ws4['count']}) | "
-        f"盈亏比(PF) {ws4['profit_factor']:.2f} | 均赢 {ws4['avg_win']*100:+.2f}% vs 均亏 {ws4['avg_loss']*100:+.2f}% | "
-        f"中位MFE {ws4['median_mfe']*100:+.2f}% / 中位MAE {ws4['median_mae']*100:+.2f}%"
+        f"  V5 OIL_STD: {ws5['count']} 波 | 胜率 {ws5['win_rate']*100:.1f}% ({ws5['wins']}/{ws5['count']}) | "
+        f"盈亏比(PF) {ws5['profit_factor']:.2f} | 均赢 {ws5['avg_win']*100:+.2f}% vs 均亏 {ws5['avg_loss']*100:+.2f}% | "
+        f"中位MFE {ws5['median_mfe']*100:+.2f}% / 中位MAE {ws5['median_mae']*100:+.2f}%"
     )
     print(
-        f"  V3_STD对照: {ws3['count']} 波 | 胜率 {ws3['win_rate']*100:.1f}% ({ws3['wins']}/{ws3['count']}) | "
-        f"盈亏比(PF) {ws3['profit_factor']:.2f} | 均赢 {ws3['avg_win']*100:+.2f}% vs 均亏 {ws3['avg_loss']*100:+.2f}%"
+        f"  V4_STD对照: {ws4['count']} 波 | 胜率 {ws4['win_rate']*100:.1f}% ({ws4['wins']}/{ws4['count']}) | "
+        f"盈亏比(PF) {ws4['profit_factor']:.2f} | 均赢 {ws4['avg_win']*100:+.2f}% vs 均亏 {ws4['avg_loss']*100:+.2f}%"
     )
     print("  Top 5 盈利主升波段:", [(w["entry"], w["exit"], f"{w['pnl_pct']:+.1f}%", f"MFE {w['mfe_pct']:+.1f}%") for w in top5])
     print("  Top 5 亏损止损波段:", [(w["entry"], w["exit"], f"{w['pnl_pct']:+.1f}%", f"MAE {w['mae_pct']:+.1f}%") for w in bot5])
@@ -730,10 +903,87 @@ def main() -> None:
         f"      ⚠️ 隔夜盲挂昨收(PrevClose) 买+1.0% / 买+2.0% / 卖-1.0% 成交率: {micro['fill_buy_prev_p10_pct']:.1f}% / {micro['fill_buy_prev_p20_pct']:.1f}% / {micro['fill_sell_prev_m10_pct']:.1f}%"
     )
 
+    # 13. Institutional Tail-Risk Scorecard & Hansen's SPA Significance Test
+    print("\n=== 13A. 机构级尾部风险全景体检表（Sortino / CVaR95 / CVaR99 / Ulcer / Martin / Omega）===")
+    scorecard_rows = []
+    scorecard_summary: dict[str, dict] = {}
+    for k in ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER", "V4_STD", "V4_WEEKLY", "V3_STD", "V2_STD", "V1_STD", "BH_100%_2038"):
+        rr = full_res[k]
+        sc = rr.risk_scorecard()
+        scorecard_summary[k] = {
+            "sortino": round(sc["sortino"], 2),
+            "cvar95_pct": round(sc["cvar95"] * 100.0, 2),
+            "cvar99_pct": round(sc["cvar99"] * 100.0, 2),
+            "ulcer_pct": round(sc["ulcer_index"], 2),
+            "martin": round(sc["martin_ratio"], 2),
+            "omega": round(sc["omega_ratio"], 2),
+            "max_recovery_days": int(sc["max_recovery_days"]),
+            "tail_ratio": round(sc["tail_ratio"], 2),
+        }
+        scorecard_rows.append({
+            "方案": k,
+            "年化%": round(rr.cagr() * 100, 2),
+            "回撤%": round(rr.maxdd() * 100, 1),
+            "夏普": round(rr.sharpe(), 2),
+            "索提诺": round(sc["sortino"], 2),
+            "卡玛": round(rr.calmar(), 2),
+            "CVaR95%": round(sc["cvar95"] * 100, 2),
+            "CVaR99%": round(sc["cvar99"] * 100, 2),
+            "溃疡%": round(sc["ulcer_index"], 2),
+            "马丁比": round(sc["martin_ratio"], 2),
+            "Omega": round(sc["omega_ratio"], 2),
+            "最长水下日": int(sc["max_recovery_days"]),
+        })
+    print(pd.DataFrame(scorecard_rows).to_markdown(index=False))
+
+    print("\n=== 13B. Hansen SPA 统计显著性检验（Politis-Romano 平稳块自助法，5,000 次，对数几何收益）===")
+    spa = hansen_spa_audit(
+        full_res["OIL_STD"].equity,
+        {
+            "Cash_0%": None,
+            "BH_50%": full_res["BH_50%_2038"].equity,
+            "BH_100%": full_res["BH_100%_2038"].equity,
+            "V1_STD": full_res["V1_STD"].equity,
+            "V2_STD": full_res["V2_STD"].equity,
+            "V3_STD": full_res["V3_STD"].equity,
+            "V4_STD": full_res["V4_STD"].equity,
+        },
+        m_mat72,
+    )
+    for b_name, st in spa["pairwise"].items():
+        print(f"  V5 OIL_STD vs {b_name:10s}: 对数超额 {st['log_diff_ann_pp']:+6.2f}%/yr | t={st['t_stat']:+5.2f} | SPA p={st['p_value']:.4f}")
+    for f_lbl, fst in spa["family"].items():
+        print(f"  全家族 Hansen SPA (M={fst['m_models']} 模型 {f_lbl}): max_t={fst['max_t']:.2f} | SPA p={fst['p_value']:.4f}")
+
+    # 14. 2038.T AUM Capacity, Structural Roll/Itô Decay Attribution & Tax Drag
+    print("\n=== 14. 2038.T 资金容量审计、结构性展期/波动损耗归因与日本税负拆解 ===")
+    cap_dec = audit_capacity_and_decay(m_nav, full_res["OIL_STD"], r_pretax, r_carry, bt.DATA_DIR)
+    print(
+        f"  流动性与容量（404 日真实东证成交额: 中位 ¥{cap_dec['turnover_median_oku']:.2f}億 | P25 ¥{cap_dec['turnover_p25_oku']:.2f}億 | P10 ¥{cap_dec['turnover_p10_oku']:.2f}億）:"
+    )
+    for crow in cap_dec["capacity_table"]:
+        print(
+            f"    单日占比 {crow['participation_pct']}% (50%仓位单日满切): "
+            f"常态日容量 {crow['median_day_aum_man']:,.0f} 万円 (¥{crow['median_day_aum_man']/1e4:.2f}億) | 淡季P10容量 {crow['p10_quiet_aum_man']:,.0f} 万円"
+        )
+    sd = cap_dec["structural_decay"]
+    print(
+        f"  12.6 年结构性损耗真实归因（{sd['years']} 年）:\n"
+        f"    现货 1x WTI×USDJPY: {sd['spot_1x_cagr_pct']:+.2f}%/yr -> 1699.T (1x期货ETF): {sd['etf_1699_1x_cagr_pct']:+.2f}%/yr (1x 展期+费率损耗 {sd['roll_and_fee_1x_drag_pp']:+.2f}%/yr)\n"
+        f"    1699.T 日内2x理论: {sd['theo_2x_1699_cagr_pct']:+.2f}%/yr (2x 伊藤波动率损耗 {sd['ito_vol_decay_2x_pp']:+.2f}%/yr)\n"
+        f"    2038.T 野村官方NAV: {sd['actual_2038_nav_cagr_pct']:+.2f}%/yr (迪拜vsWTI基差避免负油价贡献 {sd['dubai_vs_wti_basis_pp']:+.2f}%/yr)"
+    )
+    td = cap_dec["tax_drag"]
+    print(
+        f"  日本特定口座税负拆解（V5 OIL_STD）:\n"
+        f"    税前 {td['pretax_cagr_pct']:+.2f}% ({td['pretax_final_man']:.1f}万) -> 特定口座20.315% {td['tokutei_cagr_pct']:+.2f}% ({td['tokutei_final_man']:.1f}万, 累计纳税 ¥{td['tokutei_tax_paid_man']:.1f}万, 税拖累 {td['tokutei_drag_pp']:+.2f}%/yr)\n"
+        f"    +3年繰越控除: {td['carry3y_cagr_pct']:+.2f}% ({td['carry3y_final_man']:.1f}万, 额外省税 {td['carry3y_savings_pp']:+.2f}%/yr)"
+    )
+
     # Save machine-readable audit summary for flowchart / report / test consistency
-    summary: dict = {"version": "V4"}
-    for k in (*PRESET_KEYS, "V3_STD"):
-        p = presets[k] if k in presets else v3_std
+    summary: dict = {"version": "V5"}
+    for k in (*PRESET_KEYS, "V4_STD", "V4_WEEKLY", "V3_STD"):
+        p = presets[k] if k in presets else (v4_std if k == "V4_STD" else (v4_wk if k == "V4_WEEKLY" else v3_std))
         rf = bt.run(m_nav, p, FULL_START, METRICS_END)
         ri = bt.run(m_nav, p, FULL_START, IS_END)
         ro = bt.run(m_nav, p, OOS_START, METRICS_END)
@@ -762,17 +1012,22 @@ def main() -> None:
     summary["live_2038_open"] = live_summary
     summary["day_luck"] = luck_summary
     summary["anti_overfit"] = {
+        "n_trials_honest": 65,
         "psr_dsr_emp": dsr_std_emp,
         "psr_dsr_null": dsr_std_null,
+        "v4_dsr_null": dsr_v4_null,
         "v3_dsr_null": dsr_v3_null,
-        "v2_dsr_null": dsr_v2_null,
         "cscv_s10": pbo_10,
         "cscv_s8": pbo_8,
+        "cscv_m72_s10": pbo_72_10,
         "walk_forward_2008_2026": wf_stats,
         "bootstrap": boot_summary,
     }
     summary["regime_matrix"] = regime_rows
     summary["microstructure_2038"] = micro
+    summary["tail_risk_scorecard"] = scorecard_summary
+    summary["hansen_spa"] = spa
+    summary["capacity_and_decay"] = cap_dec
     if synergy is not None:
         summary["synergy_scheme_a"] = synergy
 

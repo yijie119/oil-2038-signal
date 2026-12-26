@@ -1,7 +1,7 @@
 {
-  "schema_version": 4,
-  "strategy_version": "V4_WAVE35_VOLCLX",
-  "generated_at_jst": "2026-12-27 00:06 JST",
+  "schema_version": 5,
+  "strategy_version": "V5_WAVE35_4PH",
+  "generated_at_jst": "2026-12-27 08:04 JST",
   "asof_date": "2026-12-27",
   "data_source": "nomura_nav+yahoo_live",
   "last_tokyo_date": "2026-12-25",
@@ -157,6 +157,308 @@
       }
     ],
     "weekly_full": [
+      {
+        "date": "2026-11-24",
+        "tranche": "W",
+        "signal_date": "2026-11-20"
+      },
+      {
+        "date": "2026-11-30",
+        "tranche": "W",
+        "signal_date": "2026-11-27"
+      },
+      {
+        "date": "2026-12-07",
+        "tranche": "W",
+        "signal_date": "2026-12-04"
+      },
+      {
+        "date": "2026-12-14",
+        "tranche": "W",
+        "signal_date": "2026-12-11"
+      },
+      {
+        "date": "2026-12-21",
+        "tranche": "W",
+        "signal_date": "2026-12-18"
+      },
+      {
+        "date": "2026-12-28",
+        "tranche": "W",
+        "signal_date": "2026-12-25"
+      },
+      {
+        "date": "2027-01-04",
+        "tranche": "W",
+        "signal_date": "2026-12-30"
+      },
+      {
+        "date": "2027-01-12",
+        "tranche": "W",
+        "signal_date": "2027-01-08"
+      },
+      {
+        "date": "2027-01-18",
+        "tranche": "W",
+        "signal_date": "2027-01-15"
+      },
+      {
+        "date": "2027-01-25",
+        "tranche": "W",
+        "signal_date": "2027-01-22"
+      },
+      {
+        "date": "2027-02-01",
+        "tranche": "W",
+        "signal_date": "2027-01-29"
+      },
+      {
+        "date": "2027-02-08",
+        "tranche": "W",
+        "signal_date": "2027-02-05"
+      },
+      {
+        "date": "2027-02-15",
+        "tranche": "W",
+        "signal_date": "2027-02-12"
+      },
+      {
+        "date": "2027-02-22",
+        "tranche": "W",
+        "signal_date": "2027-02-19"
+      },
+      {
+        "date": "2027-03-01",
+        "tranche": "W",
+        "signal_date": "2027-02-26"
+      },
+      {
+        "date": "2027-03-08",
+        "tranche": "W",
+        "signal_date": "2027-03-05"
+      },
+      {
+        "date": "2027-03-15",
+        "tranche": "W",
+        "signal_date": "2027-03-12"
+      },
+      {
+        "date": "2027-03-23",
+        "tranche": "W",
+        "signal_date": "2027-03-19"
+      },
+      {
+        "date": "2027-03-29",
+        "tranche": "W",
+        "signal_date": "2027-03-26"
+      },
+      {
+        "date": "2027-04-05",
+        "tranche": "W",
+        "signal_date": "2027-04-02"
+      },
+      {
+        "date": "2027-04-12",
+        "tranche": "W",
+        "signal_date": "2027-04-09"
+      },
+      {
+        "date": "2027-04-19",
+        "tranche": "W",
+        "signal_date": "2027-04-16"
+      },
+      {
+        "date": "2027-04-26",
+        "tranche": "W",
+        "signal_date": "2027-04-23"
+      },
+      {
+        "date": "2027-05-06",
+        "tranche": "W",
+        "signal_date": "2027-04-30"
+      },
+      {
+        "date": "2027-05-10",
+        "tranche": "W",
+        "signal_date": "2027-05-07"
+      },
+      {
+        "date": "2027-05-17",
+        "tranche": "W",
+        "signal_date": "2027-05-14"
+      },
+      {
+        "date": "2027-05-24",
+        "tranche": "W",
+        "signal_date": "2027-05-21"
+      },
+      {
+        "date": "2027-05-31",
+        "tranche": "W",
+        "signal_date": "2027-05-28"
+      },
+      {
+        "date": "2027-06-07",
+        "tranche": "W",
+        "signal_date": "2027-06-04"
+      },
+      {
+        "date": "2027-06-14",
+        "tranche": "W",
+        "signal_date": "2027-06-11"
+      },
+      {
+        "date": "2027-06-21",
+        "tranche": "W",
+        "signal_date": "2027-06-18"
+      },
+      {
+        "date": "2027-06-28",
+        "tranche": "W",
+        "signal_date": "2027-06-25"
+      },
+      {
+        "date": "2027-07-05",
+        "tranche": "W",
+        "signal_date": "2027-07-02"
+      },
+      {
+        "date": "2027-07-12",
+        "tranche": "W",
+        "signal_date": "2027-07-09"
+      },
+      {
+        "date": "2027-07-20",
+        "tranche": "W",
+        "signal_date": "2027-07-16"
+      },
+      {
+        "date": "2027-07-26",
+        "tranche": "W",
+        "signal_date": "2027-07-23"
+      },
+      {
+        "date": "2027-08-02",
+        "tranche": "W",
+        "signal_date": "2027-07-30"
+      },
+      {
+        "date": "2027-08-09",
+        "tranche": "W",
+        "signal_date": "2027-08-06"
+      },
+      {
+        "date": "2027-08-16",
+        "tranche": "W",
+        "signal_date": "2027-08-13"
+      },
+      {
+        "date": "2027-08-23",
+        "tranche": "W",
+        "signal_date": "2027-08-20"
+      },
+      {
+        "date": "2027-08-30",
+        "tranche": "W",
+        "signal_date": "2027-08-27"
+      },
+      {
+        "date": "2027-09-06",
+        "tranche": "W",
+        "signal_date": "2027-09-03"
+      },
+      {
+        "date": "2027-09-13",
+        "tranche": "W",
+        "signal_date": "2027-09-10"
+      },
+      {
+        "date": "2027-09-21",
+        "tranche": "W",
+        "signal_date": "2027-09-17"
+      },
+      {
+        "date": "2027-09-27",
+        "tranche": "W",
+        "signal_date": "2027-09-24"
+      },
+      {
+        "date": "2027-10-04",
+        "tranche": "W",
+        "signal_date": "2027-10-01"
+      },
+      {
+        "date": "2027-10-12",
+        "tranche": "W",
+        "signal_date": "2027-10-08"
+      },
+      {
+        "date": "2027-10-18",
+        "tranche": "W",
+        "signal_date": "2027-10-15"
+      },
+      {
+        "date": "2027-10-25",
+        "tranche": "W",
+        "signal_date": "2027-10-22"
+      },
+      {
+        "date": "2027-11-01",
+        "tranche": "W",
+        "signal_date": "2027-10-29"
+      },
+      {
+        "date": "2027-11-08",
+        "tranche": "W",
+        "signal_date": "2027-11-05"
+      },
+      {
+        "date": "2027-11-15",
+        "tranche": "W",
+        "signal_date": "2027-11-12"
+      },
+      {
+        "date": "2027-11-22",
+        "tranche": "W",
+        "signal_date": "2027-11-19"
+      },
+      {
+        "date": "2027-11-29",
+        "tranche": "W",
+        "signal_date": "2027-11-26"
+      },
+      {
+        "date": "2027-12-06",
+        "tranche": "W",
+        "signal_date": "2027-12-03"
+      },
+      {
+        "date": "2027-12-13",
+        "tranche": "W",
+        "signal_date": "2027-12-10"
+      },
+      {
+        "date": "2027-12-20",
+        "tranche": "W",
+        "signal_date": "2027-12-17"
+      },
+      {
+        "date": "2027-12-27",
+        "tranche": "W",
+        "signal_date": "2027-12-24"
+      },
+      {
+        "date": "2028-01-04",
+        "tranche": "W",
+        "signal_date": "2027-12-30"
+      },
+      {
+        "date": "2028-01-11",
+        "tranche": "W",
+        "signal_date": "2028-01-07"
+      }
+    ],
+    "weekly_gtc": [
       {
         "date": "2026-11-24",
         "tranche": "W",
@@ -881,11 +1183,73 @@
       4335.0,
       4328.5,
       4320.5
+    ],
+    "super_climax_px": [
+      3727.5,
+      3762.1,
+      3800.0,
+      3837.9,
+      3875.0,
+      3908.7,
+      3945.6,
+      3985.5,
+      4025.8,
+      4065.2,
+      4101.1,
+      4137.9,
+      4177.8,
+      4218.9,
+      4258.3,
+      4295.7,
+      4334.8,
+      4380.0,
+      4430.2,
+      4480.8,
+      4529.3,
+      4586.0,
+      4643.7,
+      4688.6,
+      4717.2,
+      4753.4,
+      4785.7,
+      4810.2,
+      4831.1,
+      4853.5,
+      4881.0,
+      4908.2,
+      4922.9,
+      4936.5,
+      4953.4,
+      4968.9,
+      4977.7,
+      4987.6,
+      5006.5,
+      5026.7,
+      5045.3,
+      5060.1,
+      5079.3,
+      5095.2,
+      5110.5,
+      5125.0,
+      5134.6,
+      5145.6,
+      5154.4,
+      5158.2,
+      5155.6,
+      5154.0,
+      5147.8,
+      5145.2,
+      5143.6,
+      5143.4,
+      5140.1,
+      5137.8,
+      5130.1,
+      5120.6
     ]
   },
   "presets": {
     "OIL_STD": {
-      "label": "方案 2038-Std · V4 均衡主推 (50%硬顶 · 波动自适应大3/5浪)",
+      "label": "方案 2038-Std · V5 均衡主推 (50%硬顶 · 四阶段递进止盈大3/5浪)",
       "short": "2038-Std 均衡",
       "mode": "daily",
       "max_weight": 0.5,
@@ -894,6 +1258,7 @@
         "2038"
       ],
       "is_rebal_today": false,
+      "emergency_stop": false,
       "signal_changed": false,
       "blockers": [],
       "next_rebal": {
@@ -968,6 +1333,12 @@
           "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
+          "active": false
+        },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
           "active": false
         },
         "cycle": {
@@ -1046,6 +1417,12 @@
           "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
+          "active": false
+        },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
           "active": false
         },
         "cycle": {
@@ -1068,7 +1445,7 @@
       }
     },
     "OIL_AGG": {
-      "label": "方案 2038-Agg · V4 进攻卫星 (70%硬顶 · 波动自适应大3/5浪)",
+      "label": "方案 2038-Agg · V5 进攻卫星 (70%硬顶 · 四阶段递进止盈大3/5浪)",
       "short": "2038-Agg 进攻",
       "mode": "daily",
       "max_weight": 0.7,
@@ -1077,6 +1454,7 @@
         "2038"
       ],
       "is_rebal_today": false,
+      "emergency_stop": false,
       "signal_changed": false,
       "blockers": [],
       "next_rebal": {
@@ -1151,6 +1529,12 @@
           "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
+          "active": false
+        },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
           "active": false
         },
         "cycle": {
@@ -1231,6 +1615,12 @@
           "trigger_px": 4320.52,
           "active": false
         },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
+          "active": false
+        },
         "cycle": {
           "sma200": 2684.23,
           "ratio_to_sma200": 1.0096,
@@ -1251,15 +1641,16 @@
       }
     },
     "OIL_WEEKLY": {
-      "label": "方案 2038-W · V4 周频极简 (50%硬顶 · 每周一检)",
+      "label": "方案 2038-W · V5 周频+逆指値 (50%硬顶 · 周一入场+日止损)",
       "short": "2038-W 周频",
-      "mode": "weekly_full",
+      "mode": "weekly_gtc",
       "max_weight": 0.5,
       "strict_and": false,
       "assets": [
         "2038"
       ],
       "is_rebal_today": false,
+      "emergency_stop": false,
       "signal_changed": false,
       "blockers": [],
       "next_rebal": {
@@ -1267,7 +1658,7 @@
         "today_weekday": "周日",
         "next_rebal_date": "2026-12-28",
         "next_rebal_weekday": "周一",
-        "next_rebal_label": "周度大浪巡检（每周首个东证交易日）",
+        "next_rebal_label": "周一入场调仓 + 日度 L10/L5 逆指値急救止损",
         "trading_days_until_next": 1
       },
       "target_weights": {
@@ -1334,6 +1725,12 @@
           "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4339.94,
+          "active": false
+        },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5143.63,
           "active": false
         },
         "cycle": {
@@ -1414,6 +1811,12 @@
           "trigger_px": 4320.52,
           "active": false
         },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
+          "active": false
+        },
         "cycle": {
           "sma200": 2684.23,
           "ratio_to_sma200": 1.0096,
@@ -1434,7 +1837,7 @@
       }
     },
     "OIL_SNIPER": {
-      "label": "方案 2038-Sniper · V4 严选狙击 (60%硬顶 · 双门控交集)",
+      "label": "方案 2038-Sniper · V5 严选狙击 (60%硬顶 · 双门控交集四阶段)",
       "short": "2038-Sniper 狙击",
       "mode": "daily",
       "max_weight": 0.6,
@@ -1443,6 +1846,7 @@
         "2038"
       ],
       "is_rebal_today": false,
+      "emergency_stop": false,
       "signal_changed": false,
       "blockers": [],
       "next_rebal": {
@@ -1517,6 +1921,12 @@
           "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
+          "active": false
+        },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
           "active": false
         },
         "cycle": {
@@ -1595,6 +2005,12 @@
           "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
+          "active": false
+        },
+        "super_climax": {
+          "threshold": 1.6,
+          "trim_scale": 0.25,
+          "trigger_px": 5120.61,
           "active": false
         },
         "cycle": {

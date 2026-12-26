@@ -77,15 +77,18 @@ def test_committed_signal_json_schema_and_privacy() -> None:
     assert sig_path.exists()
     data = json.loads(sig_path.read_text(encoding="utf-8"))
     json.dumps(data, allow_nan=False)
-    assert data.get("schema_version") == 4
-    assert data.get("strategy_version") == "V4_WAVE35_VOLCLX"
+    assert data.get("schema_version") == 5
+    assert data.get("strategy_version") == "V5_WAVE35_4PH"
     assert set(data["presets"].keys()) == {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER"}
+    assert data["presets"]["OIL_WEEKLY"]["mode"] == "weekly_gtc"
     sp = data.get("sparkline_60d", {})
     assert len(sp.get("dates", [])) == 60
     assert len(sp.get("close", [])) == 60
     assert len(sp.get("hi40", [])) == 60
     assert len(sp.get("lo10", [])) == 60
+    assert len(sp.get("super_climax_px", [])) == 60
     for p in data["presets"].values():
+        assert isinstance(p.get("emergency_stop"), bool)
         ind = p["live_indicators"]
         assert "cycle" in ind and ind["cycle"]["threshold"] == 1.75
         clx = ind["climax"]
@@ -94,7 +97,11 @@ def test_committed_signal_json_schema_and_privacy() -> None:
         assert clx["z_mult"] == 0.65
         assert 1.16 <= clx["eff_threshold"] <= 1.35
         assert clx["rv60"] > 0.0
-        assert ind["phase_code"] in {"SLEEP", "READY", "WAVE3_PROBE", "WAVE3_FULL", "CYCLE_TAPER", "WAVE5_TRIM"}
+        sup = ind["super_climax"]
+        assert sup["threshold"] == 1.60
+        assert sup["trim_scale"] == 0.25
+        assert sup["trigger_px"] > clx["trigger_px"]
+        assert ind["phase_code"] in {"SLEEP", "READY", "WAVE3_PROBE", "WAVE3_FULL", "CYCLE_TAPER", "WAVE5_TRIM", "SUPER_CLIMAX"}
     # Zero personal keys
     forbidden = {"positions", "holdings", "avgCosts", "avg_cost", "cash_balance", "gist_token", "token"}
     assert forbidden.isdisjoint(set(data.keys()))
@@ -170,6 +177,7 @@ def test_notify_deduplication_and_flip(tmp_path: Path) -> None:
     quiet["warnings"] = []
     quiet["presets"]["OIL_STD"]["is_rebal_today"] = False
     quiet["presets"]["OIL_WEEKLY"]["is_rebal_today"] = False
+    quiet["presets"]["OIL_WEEKLY"]["emergency_stop"] = False
     quiet["presets"]["OIL_SNIPER"]["is_rebal_today"] = False
     assert notify.build_message(quiet, None) is None
 
@@ -184,3 +192,13 @@ def test_notify_deduplication_and_flip(tmp_path: Path) -> None:
     assert "0% → 25%" in msg1
     assert "https://example.github.io/oil-2038-signal/" in msg1
     assert notify.build_message(flip, flip, pages_url="https://example.github.io/oil-2038-signal/") is None
+
+    # V5 OIL_WEEKLY mid-week GTC emergency stop -> urgent alert sent once & deduplicated
+    emg = copy.deepcopy(quiet)
+    emg["presets"]["OIL_WEEKLY"]["is_rebal_today"] = True
+    emg["presets"]["OIL_WEEKLY"]["emergency_stop"] = True
+    emg["presets"]["OIL_WEEKLY"]["target_weights"] = {"2038": 0.0}
+    msg_emg = notify.build_message(emg, None)
+    assert msg_emg is not None
+    assert "逆指値急救止损" in msg_emg
+    assert notify.build_message(emg, emg) is None

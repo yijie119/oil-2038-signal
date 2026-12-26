@@ -192,3 +192,72 @@ test("tradingStatus handles daily, weekly_full, dual_slice, holidays, and stale 
   assert.equal(stHol.isOpen, false);
   assert.equal(stHol.isRebal, false);
 });
+
+test("tradingStatus handles V5 weekly_gtc mid-week emergency stop", () => {
+  const sig = {
+    asof_date: "2026-06-16",
+    last_tokyo_date: "2026-06-15",
+    tse_closed_weekdays: [],
+    rebal_schedule: {
+      weekly_full: [
+        { date: "2026-06-15", tranche: "W", signal_date: "2026-06-12" },
+        { date: "2026-06-22", tranche: "W", signal_date: "2026-06-19" },
+      ],
+    },
+    presets: {
+      OIL_WEEKLY: {
+        mode: "weekly_gtc",
+        emergency_stop: true,
+        signal_changed: true,
+        blockers: [],
+        tranche_a: { signal_date: "2026-06-12" },
+        tranche_b: null,
+      },
+    },
+  };
+  // Tuesday 2026-06-16 09:30 JST (not Monday, yet emergency_stop = true!)
+  const tueMorning = Date.parse("2026-06-16T00:30:00Z");
+  const st = L.tradingStatus(sig, "OIL_WEEKLY", tueMorning);
+  assert.equal(st.isOpen, true);
+  assert.equal(st.emergencyStop, true);
+  assert.equal(st.isRebal, true);
+  assert.equal(st.tranche, "STOP");
+  assert.equal(st.signalReady, true);
+
+  // Without emergency_stop on the same Tuesday -> hold until Monday
+  sig.presets.OIL_WEEKLY.emergency_stop = false;
+  const stHold = L.tradingStatus(sig, "OIL_WEEKLY", tueMorning);
+  assert.equal(stHold.emergencyStop, false);
+  assert.equal(stHold.isRebal, false);
+});
+
+test("computeAnnualTaxSummary calculates Japanese moving-average PnL, loss offset, and 20.315% tax", () => {
+  const logs = [
+    // Prior year carry-in: buy 100 @ 2000 -> avg 2000
+    { date: "2025-11-10", items: [{ side: "BUY", code: "2038", shares: 100, price: 2000 }] },
+    // 2026 add 100 @ 3000 -> moving avg = 2500 (200 shares)
+    { date: "2026-02-03", items: [{ side: "BUY", code: "2038", shares: 100, price: 3000 }] },
+    // Sell 100 @ 3500 -> +100,000 gain
+    { date: "2026-03-10", items: [{ side: "SELL", code: "2038", shares: 100, price: 3500 }] },
+    // Sell remaining 100 @ 2200 -> -30,000 loss (intra-year 損益通算 -> net +70,000)
+    { date: "2026-05-12", items: [{ side: "SELL", code: "2038", shares: 100, price: 2200 }] },
+  ];
+  const s2026 = L.computeAnnualTaxSummary(logs, "2026");
+  assert.equal(s2026.buyCount, 1);
+  assert.equal(s2026.sellCount, 2);
+  assert.equal(s2026.ytdGain, 100000);
+  assert.equal(s2026.ytdLoss, -30000);
+  assert.equal(s2026.ytdRealized, 70000);
+  assert.ok(Math.abs(s2026.estTax - 70000 * L.TAX_RATE) < 1e-6);
+  assert.ok(Math.abs(s2026.netAfterTax - (70000 - 70000 * L.TAX_RATE)) < 1e-6);
+
+  // Net-loss year incurs zero tax
+  const lossLogs = [
+    { date: "2026-04-01", items: [{ side: "BUY", code: "2038", shares: 50, price: 4000 }] },
+    { date: "2026-04-15", items: [{ side: "SELL", code: "2038", shares: 50, price: 3200 }] },
+  ];
+  const sLoss = L.computeAnnualTaxSummary(lossLogs, "2026");
+  assert.equal(sLoss.ytdRealized, -40000);
+  assert.equal(sLoss.estTax, 0);
+  assert.equal(sLoss.netAfterTax, -40000);
+});

@@ -71,47 +71,95 @@ def test_signal_series_matches_update_signal_on_real_nav() -> None:
             assert snap["weights"]["2038"] == pytest.approx(float(vec[idx]), abs=1e-6)
 
 
-def test_v4_three_phase_sizing_and_strict_cap_invariant() -> None:
-    """Verify V4 transitions cleanly through Phase 1 (1.0x), Phase 2 (>1.75x SMA200 -> 0.70x),
-    Phase 3 (V4 adaptive climax -> 0.50x + L5 exit), and NEVER exceeds max_weight."""
-    n = 330
+def test_v5_four_phase_sizing_and_strict_cap_invariant() -> None:
+    """Verify V5 transitions cleanly through Phase 1 (1.0x), Phase 2 (>1.75x SMA200 -> 0.70x),
+    Phase 3 (V4 adaptive climax -> 0.50x + L5), Phase 4 (V5 war-spike >1.60x SMA60 -> 0.25x + L5),
+    never exceeds max_weight, and differentiates cleanly from V4_STD on Phase-4 spikes."""
+    n = 340
     px = np.full(n, 1000.0)
     px[0:100] = 600.0        # deep prior trough so HL(40/100) is True later
     px[100:210] = 850.0      # calm base so SMA200 ~ 735, SMA60 = 850
-    px[210:230] = 940.0      # Phase 1 breakout (> 850): 940/SMA60 ~ 1.09 (<1.16), 940/SMA200 ~ 1.25 (<1.75) -> 1.00x
-    px[230:260] = 1520.0     # Parabolic jump > eff_clx*SMA60 -> Phase 3 (0.50x + L5)
-    # High flat plateau > 1.75*SMA200 where Close/SMA60 cools to ~1.09 (below V4 floor 1.1625) -> pure Phase 2 (0.70x)
-    px[260:308] = 2250.0
-    px[308:] = 1500.0        # sharp breakdown < L10 -> exit to 0.0
-    p = bt.make_preset_params("OIL_STD")
-    vec = bt.compute_signal_series(px, p)
+    px[210:230] = 940.0      # Phase 1 breakout (> 850): 940/SMA60 ~ 1.09 (<1.16), 940/SMA200 ~ 1.27 (<1.75) -> 1.00x
+    px[230:245] = 1280.0     # Phase 3 climax: 1280/SMA60 ~ 1.42 (>1.35, <1.60) -> 0.50x + L5
+    px[245:260] = 1850.0     # Phase 4 war-spike: 1850/SMA60 ~ 1.78 (>1.60) -> V5 0.25x, V4 stays 0.50x!
+    px[260:320] = 2700.0     # High flat plateau: by day 318 Close/SMA60 ~ 1.005 (<1.16), Close/SMA200 ~ 1.79 (>1.75) -> Phase 2 (0.70x)
+    px[320:] = 1500.0        # sharp breakdown < L10 -> exit to 0.0
+    p_v5 = bt.make_preset_params("OIL_STD")
+    p_v4 = bt.make_preset_params("V4_STD")
+    vec_v5 = bt.compute_signal_series(px, p_v5)
+    vec_v4 = bt.compute_signal_series(px, p_v4)
 
-    assert float(vec.max()) <= p.max_weight + 1e-12
-    assert vec[215] == pytest.approx(0.50, abs=1e-6)       # Phase 1: 1.00 * 50% = 50%
-    assert vec[232] == pytest.approx(0.25, abs=1e-6)       # Phase 3: 0.50 * 50% = 25%
-    assert vec[304] == pytest.approx(0.35, abs=1e-6)       # Phase 2: 0.70 * 50% = 35%
-    assert vec[315] == pytest.approx(0.0, abs=1e-6)        # Exited cleanly to 0%
+    assert float(vec_v5.max()) <= p_v5.max_weight + 1e-12
+    assert vec_v5[215] == pytest.approx(0.50, abs=1e-6)    # Phase 1: 1.00 * 50% = 50%
+    assert vec_v5[232] == pytest.approx(0.25, abs=1e-6)    # Phase 3: 0.50 * 50% = 25%
+    assert vec_v5[247] == pytest.approx(0.125, abs=1e-6)   # Phase 4: 0.25 * 50% = 12.5% (V5!)
+    assert vec_v4[247] == pytest.approx(0.25, abs=1e-6)    # V4 stays at 0.50 * 50% = 25%
+    assert vec_v5[318] == pytest.approx(0.35, abs=1e-6)    # Phase 2: 0.70 * 50% = 35%
+    assert vec_v5[325] == pytest.approx(0.0, abs=1e-6)     # Exited cleanly to 0%
+
+
+def test_v5_weekly_gtc_immediate_stop_and_risk_scorecard() -> None:
+    """Verify V5 weekly_gtc exits immediately mid-week when L10 breaks (while V4 weekly_full waits for Monday),
+    and Result.risk_scorecard() satisfies institutional tail-risk invariants."""
+    # Start on a Monday so weekday alignment is deterministic
+    n = 270
+    days = pd.bdate_range("2024-01-01", periods=n)  # 2024-01-01 is Monday
+    px = np.full(n, 1000.0)
+    px[0:140] = 600.0
+    px[140:180] = 850.0
+    px[180:230] = 1020.0
+    px[205] = 1100.0
+    px[210] = 950.0       # breaks L10 -> flat at start=day 220
+    px[211:230] = 1020.0
+    # Find the next Friday at/after day 230 so breakout triggers on Monday's weekly eval
+    fri_idx = next(i for i in range(230, 240) if days[i].weekday() == 4)
+    mon_idx = fri_idx + 1  # Monday execution
+    tue_idx = fri_idx + 2  # Tuesday close crashes below L10
+    wed_idx = fri_idx + 3  # Wednesday execution: weekly_gtc MUST exit here, weekly_full still holds!
+    px[fri_idx:tue_idx] = 1200.0  # breakout on Friday -> Monday buys 50%
+    px[tue_idx:] = 900.0          # Tuesday crash < L10 -> Wednesday GTC emergency stop!
+
+    m = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="WK_GTC")
+    start = str(days[220].date())
+    r_v5w = bt.run(m, bt.make_preset_params("OIL_WEEKLY"), start)
+    r_v4w = bt.run(m, bt.make_preset_params("V4_WEEKLY"), start)
+
+    assert r_v5w.weights.loc[days[mon_idx]] > 0.40
+    assert r_v4w.weights.loc[days[mon_idx]] > 0.40
+    # On Wednesday (mid-week after Tuesday's L10 breach): V5 weekly_gtc is FLAT (0%), V4 weekly_full is still LONG!
+    assert r_v5w.weights.loc[days[wed_idx]] == pytest.approx(0.0, abs=1e-6)
+    assert r_v4w.weights.loc[days[wed_idx]] > 0.35
+
+    # Institutional tail-risk scorecard invariants
+    m_syn = _synthetic_market(480, seed=7)
+    r_std = bt.run(m_syn, bt.make_preset_params("OIL_STD"), str(m_syn.days[210].date()))
+    sc = r_std.risk_scorecard()
+    assert sc["cvar99"] <= sc["cvar95"] <= 0.0
+    assert sc["ulcer_index"] >= 0.0
+    assert sc["max_recovery_days"] >= 0
+    assert sc["omega_ratio"] > 0.0
+    assert np.isfinite(sc["sortino"]) and np.isfinite(sc["martin_ratio"]) and np.isfinite(sc["tail_ratio"])
 
 
 def test_v4_adaptive_climax_calm_vs_high_vol_and_wave_ledger() -> None:
-    """Verify V4 adaptive climax lowers threshold in calm bull (<1.35x), caps strictly at 1.35x in high-vol,
+    """Verify V4/V5 adaptive climax lowers threshold in calm bull (<1.35x), caps strictly at 1.35x in high-vol,
     and Result.wave_ledger() obeys MFE >= PnL >= MAE."""
     # Calm uptrend (RV60 < 25% floor -> eff_mult = 1.0 + 0.65*0.25 = 1.1625 < 1.35)
     n = 280
     px_calm = np.full(n, 1000.0)
     px_calm[0:100] = 700.0
     px_calm[100:210] = 1000.0 + np.linspace(0.0, 40.0, 110)
-    px_calm[210:250] = np.linspace(1050.0, 1400.0, 40)     # Close/SMA60 ~ 1.20 (> 1.1625 V4, < 1.35 V3!)
+    px_calm[210:250] = np.linspace(1050.0, 1400.0, 40)     # Close/SMA60 ~ 1.20 (> 1.1625 V4/V5, < 1.35 V3!)
     px_calm[250:] = 1395.0
     eff_calm = bt.adaptive_climax_threshold(px_calm, 1.35, 60, 0.65, 0.25)
     assert eff_calm[248] < 1.20
 
-    v4_p = bt.make_preset_params("OIL_STD")
+    v5_p = bt.make_preset_params("OIL_STD")
     v3_p = bt.make_preset_params("V3_STD")
-    w_v4 = bt.compute_signal_series(px_calm, v4_p)
+    w_v5 = bt.compute_signal_series(px_calm, v5_p)
     w_v3 = bt.compute_signal_series(px_calm, v3_p)
-    # On day 248 (Close/SMA60 ~ 1.20), V4 triggers Phase-3 half-trim (25%) while V3 fixed 1.35x stays at full 50%!
-    assert w_v4[248] == pytest.approx(0.25, abs=1e-6)
+    # On day 248 (Close/SMA60 ~ 1.20), V5 triggers Phase-3 half-trim (25%) while V3 fixed 1.35x stays at full 50%!
+    assert w_v5[248] == pytest.approx(0.25, abs=1e-6)
     assert w_v3[248] == pytest.approx(0.50, abs=1e-6)
 
     # High-vol series (RV60 >> 60%) must cap strictly at 1.35x
@@ -122,7 +170,7 @@ def test_v4_adaptive_climax_calm_vs_high_vol_and_wave_ledger() -> None:
 
     # Wave ledger MFE/MAE invariant
     m = _synthetic_market(480, seed=7)
-    r = bt.run(m, v4_p, str(m.days[210].date()))
+    r = bt.run(m, v5_p, str(m.days[210].date()))
     ledger = r.wave_ledger()
     assert len(ledger) == r.wave_summary()["count"]
     for w in ledger:

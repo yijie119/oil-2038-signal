@@ -89,7 +89,7 @@
       };
     }
 
-    const events = (signal.rebal_schedule && signal.rebal_schedule[p.mode]) || [];
+    const events = (signal.rebal_schedule && (signal.rebal_schedule[p.mode] || signal.rebal_schedule.weekly_full)) || [];
     const has = (e) => {
       const tr = e.tranche === "B" ? p.tranche_b : p.tranche_a;
       return !!tr && tr.signal_date === e.signal_date && signal.asof_date >= e.date;
@@ -104,15 +104,18 @@
         if (isTradingDay(d)) daysUntilNext += 1;
       }
     }
+    const dailyFresh = !isOpen || (signal.last_tokyo_date >= prevSession && signal.asof_date >= today);
+    const emergencyStop = p.mode === "weekly_gtc" && isOpen && dailyFresh && !!p.emergency_stop;
     return {
       today,
       mode: p.mode,
       isOpen,
-      isRebal: !!todayEvent,
-      isEvalDay: !!todayEvent,
+      isRebal: !!todayEvent || emergencyStop,
+      isEvalDay: !!todayEvent || emergencyStop,
+      emergencyStop,
       signalChanged: !!p.signal_changed,
-      tranche: todayEvent ? todayEvent.tranche : null,
-      signalReady: todayEvent ? has(todayEvent) : true,
+      tranche: emergencyStop ? "STOP" : (todayEvent ? todayEvent.tranche : null),
+      signalReady: emergencyStop ? dailyFresh : (todayEvent ? has(todayEvent) : true),
       last,
       lastReady: last ? has(last) : true,
       next,
@@ -322,5 +325,58 @@
     };
   }
 
-  return { TAX_RATE, DRIFT_BAND, fmtSignedPct, jpxEtfTick, roundTick, jstNow, tradingStatus, strayHoldings, planOrders };
+  // Reconstruct calendar-year realized PnL & estimated 20.315% 特定口座 withholding tax via Japanese moving-average cost basis.
+  function computeAnnualTaxSummary(logs, year) {
+    const targetYear = String(year || jstNow().date.slice(0, 4));
+    const qtyMap = {};
+    const avgMap = {};
+    let ytdRealized = 0;
+    let ytdGain = 0;
+    let ytdLoss = 0;
+    let buyCount = 0;
+    let sellCount = 0;
+    const sorted = (logs || []).slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    for (const entry of sorted) {
+      const inYear = String(entry.date || "").startsWith(targetYear);
+      for (const it of entry.items || []) {
+        const code = String(it.code || "2038");
+        const q = Number(it.shares) || 0;
+        const px = Number(it.price) || 0;
+        if (q <= 0 || px <= 0) continue;
+        const oldQ = qtyMap[code] || 0;
+        const oldAvg = avgMap[code] || 0;
+        if (it.side === "BUY") {
+          const newQ = oldQ + q;
+          avgMap[code] = oldQ > 0 && oldAvg > 0 ? (oldQ * oldAvg + q * px) / newQ : px;
+          qtyMap[code] = newQ;
+          if (inYear) buyCount += 1;
+        } else if (it.side === "SELL") {
+          const costBasis = Number.isFinite(it.avgBefore) && it.avgBefore > 0 ? it.avgBefore : oldAvg;
+          const realized = Number.isFinite(it.realizedPnl) ? it.realizedPnl : (costBasis > 0 ? q * (px - costBasis) : 0);
+          const newQ = Math.max(0, oldQ - q);
+          qtyMap[code] = newQ;
+          if (newQ === 0) avgMap[code] = 0;
+          if (inYear) {
+            sellCount += 1;
+            ytdRealized += realized;
+            if (realized >= 0) ytdGain += realized;
+            else ytdLoss += realized;
+          }
+        }
+      }
+    }
+    const estTax = Math.max(0, ytdRealized) * TAX_RATE;
+    return {
+      year: targetYear,
+      ytdRealized,
+      ytdGain,
+      ytdLoss,
+      estTax,
+      netAfterTax: ytdRealized - estTax,
+      buyCount,
+      sellCount,
+    };
+  }
+
+  return { TAX_RATE, DRIFT_BAND, fmtSignedPct, jpxEtfTick, roundTick, jstNow, tradingStatus, strayHoldings, planOrders, computeAnnualTaxSummary };
 });
