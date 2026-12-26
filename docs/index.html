@@ -151,6 +151,48 @@
     }
     .nav-strip.warn { background: var(--amber-soft); border-color: var(--amber-border); color: #92400e; font-weight: 700; }
 
+    /* V3 5-Stage Wave Radar & 60d Inline SVG Mini-Chart */
+    .radar-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 9px;
+    }
+    .radar-step {
+      text-align: center; padding: 5px 2px; border-radius: 8px; font-size: 10.5px; font-weight: 700;
+      background: #f8fafc; border: 1px solid var(--line); color: #94a3b8; line-height: 1.2;
+    }
+    .radar-step.active-sleep { background: #f1f5f9; border-color: #64748b; color: #0f172a; box-shadow: 0 0 0 2px rgba(100,116,139,0.18); }
+    .radar-step.active-ready { background: #fffbeb; border-color: #f59e0b; color: #92400e; box-shadow: 0 0 0 2px rgba(245,158,11,0.22); }
+    .radar-step.active-wave3 { background: #ecfdf5; border-color: #059669; color: #065f46; box-shadow: 0 0 0 2px rgba(5,150,105,0.22); }
+    .radar-step.active-cycle { background: #eff6ff; border-color: #2563eb; color: #1e40af; box-shadow: 0 0 0 2px rgba(37,99,235,0.22); }
+    .radar-step.active-climax { background: #fef2f2; border-color: #dc2626; color: #991b1b; box-shadow: 0 0 0 2px rgba(220,38,38,0.22); }
+
+    .spark-wrap {
+      margin-top: 9px; padding: 8px 10px 6px; border-radius: 12px;
+      background: #f8fafc; border: 1px solid var(--line);
+    }
+    .spark-hd {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 11px; color: #475569; margin-bottom: 4px; flex-wrap: wrap;
+    }
+    .spark-leg { display: flex; gap: 8px; flex-wrap: wrap; font-size: 10.5px; }
+    .spark-dot { display: inline-block; width: 8px; height: 2.5px; vertical-align: middle; margin-right: 3px; border-radius: 2px; }
+    .spark-svg { width: 100%; height: 114px; display: block; }
+
+    .meter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .meter-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font-size: 11px; }
+    .meter-top { display: flex; justify-content: space-between; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .meter-track { height: 6px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+    .meter-sub { font-size: 10px; color: #64748b; margin-top: 3px; }
+
+    .syn-box {
+      margin-top: 9px; padding: 10px 11px; border-radius: 12px;
+      background: #f8fbff; border: 1px solid #bfdbfe; font-size: 12px; color: #1e3a8a;
+    }
+    .syn-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+    .syn-kpi { background: #fff; border: 1px solid #dbeafe; border-radius: 8px; padding: 6px; text-align: center; }
+    .syn-kpi .k { font-size: 10px; color: #64748b; }
+    .syn-kpi .v { font-size: 13px; font-weight: 900; color: #0f172a; margin-top: 1px; }
+
     .tranche-details { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
     .tranche-details summary {
       font-size: 12.5px; font-weight: 700; color: var(--oil); cursor: pointer;
@@ -324,10 +366,10 @@
 
     <div class="preset-row">
       <select id="presetSelect" class="preset-select" aria-label="策略版本">
-        <option value="OIL_STD">方案 2038-Std · V2 均衡主推 (50%上限 · 大3/5浪双引擎)</option>
-        <option value="OIL_AGG">方案 2038-Agg · V2 进攻高波 (70%上限 · 大3/5浪双引擎)</option>
-        <option value="OIL_WEEKLY">方案 2038-W · V2 周频极简 (50%上限 · 每周一检)</option>
-        <option value="OIL_SNIPER">方案 2038-Sniper · V2 严选狙击 (60%上限 · 双门控交集)</option>
+        <option value="OIL_STD">方案 2038-Std · V3 均衡主推 (50%硬顶 · 三阶段大3/5浪)</option>
+        <option value="OIL_AGG">方案 2038-Agg · V3 进攻卫星 (70%硬顶 · 三阶段大3/5浪)</option>
+        <option value="OIL_WEEKLY">方案 2038-W · V3 周频极简 (50%硬顶 · 每周一检)</option>
+        <option value="OIL_SNIPER">方案 2038-Sniper · V3 严选狙击 (60%硬顶 · 双门控交集)</option>
       </select>
     </div>
   </div>
@@ -339,18 +381,38 @@
   <!-- TARGET WEIGHTS & DUAL ENGINE CARD -->
   <div class="card">
     <div class="card-hd">
-      <div class="card-title">🎯 最新目标仓位与大浪仪表盘</div>
-      <div class="card-hint" id="trancheSummary">V2 大3/5浪双引擎</div>
+      <div class="card-title">🎯 V3 目标仓位与三阶段大浪雷达</div>
+      <div class="card-hint" id="trancheSummary">V3 三阶段大3/5浪</div>
+    </div>
+    <div class="radar-strip" id="radarStrip" aria-label="五阶段大浪雷达">
+      <div class="radar-step" data-stage="SLEEP">🛡️<br>休眠空仓</div>
+      <div class="radar-step" data-stage="READY">🎯<br>门控蓄势</div>
+      <div class="radar-step" data-stage="WAVE3">🚀<br>大3浪满格</div>
+      <div class="radar-step" data-stage="CYCLE">🔵<br>高位七成</div>
+      <div class="radar-step" data-stage="CLIMAX">🔥<br>大5浪锁半</div>
     </div>
     <div class="nav-strip num" id="waveStageStrip" style="margin-top:0;margin-bottom:8px;font-weight:700;">正在读取周期大浪阶段…</div>
     <div class="alloc-bar num" id="allocBar"></div>
     <div class="target-grid num" id="targetGrid"></div>
     <div class="engine-grid num" id="engineGrid"></div>
+    <div class="meter-grid num" id="meterGrid"></div>
+    <div class="spark-wrap" id="sparkWrap" style="display:none;">
+      <div class="spark-hd">
+        <strong style="color:#0f172a;">📈 近 60 日 2038 通道与锁利线</strong>
+        <div class="spark-leg">
+          <span><i class="spark-dot" style="background:#0f172a;"></i>2038净值</span>
+          <span><i class="spark-dot" style="background:#059669;"></i>40日突破线</span>
+          <span><i class="spark-dot" style="background:#dc2626;"></i>10日离场线</span>
+          <span><i class="spark-dot" style="background:#d97706;"></i>1.35×SMA60</span>
+        </div>
+      </div>
+      <svg class="spark-svg" id="sparkSvg" viewBox="0 0 360 114" preserveAspectRatio="none" role="img" aria-label="近60日价格与突破离场通道图"></svg>
+    </div>
     <div class="nav-strip num" id="navStrip">正在读取野村官方 NAV 与盘口乖离率…</div>
 
     <details class="tranche-details">
       <summary>
-        <span>展开查看历史波动率与大浪阈值明细</span>
+        <span>展开查看历史波动率与三阶段阈值明细</span>
         <span>▾</span>
       </summary>
       <div id="trancheTables"></div>
@@ -421,7 +483,7 @@
     </div>
   </div>
 
-  <!-- 2038 ETN COMPLIANCE CHECKLIST -->
+  <!-- 2038 ETN COMPLIANCE CHECKLIST & SCHEME-A SYNERGY HELPER -->
   <div class="card">
     <div class="card-hd" style="margin-bottom:8px;">
       <div class="card-title">🛡️ 2038.T 实盘 4 项风控自查</div>
@@ -434,8 +496,37 @@
       <label class="chk-item"><input type="checkbox" /> 关注 ETN 满期偿还日 2033-02-07</label>
     </div>
     <div style="margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12px;color:#78350f;">
-      💡 <strong>防线规则：</strong>2038-Std 永久保留 <strong>≥50% 日元现金</strong> 停放 SBI ハイパー預金，用于抵御原油单日极端跳空（如 2020-03-09 单日 -69.8%）；建议本模型仅作卫星仓位（占总资产 10%～20%）。
+      💡 <strong>防线规则：</strong>V3 2038-Std 永久保留 <strong>≥50% 日元现金</strong>（高位降速留 ≥65%、大5浪过热锁半留 ≥75%），定位为家庭总资产的 <strong>10%～20% 周期通胀卫星仓</strong>。
     </div>
+    <details class="tranche-details" style="margin-top:8px;">
+      <summary>
+        <span>🤝 搭配 scheme-a-signal 卫星配比助手（日相关仅 +0.059）</span>
+        <span>▾</span>
+      </summary>
+      <div class="syn-box num">
+        <div class="input-pair" style="margin-bottom:6px;">
+          <div class="field">
+            <label for="inpTotalAssets">家庭可投资总资产 (万円)</label>
+            <input id="inpTotalAssets" type="number" inputmode="numeric" step="100" min="50" value="1000" style="padding:6px 8px;font-size:14px;" />
+          </div>
+          <div class="field">
+            <label for="selSatRatio">原油卫星配比（推荐 15%～20%）</label>
+            <select id="selSatRatio" style="width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 8px;font-size:13.5px;font-weight:700;background:#fff;color:#0f172a;">
+              <option value="0.10">10% 稳健卫星（回撤 -25.8% · Sh 0.93）</option>
+              <option value="0.15">15% 均衡卫星（回撤 -24.3% · Sh 0.96）</option>
+              <option value="0.20" selected>20% 黄金搭档（回撤 -23.4% · Sh 1.00）</option>
+            </select>
+          </div>
+        </div>
+        <div class="syn-kpis" id="synKpis">
+          <div class="syn-kpi"><div class="k">建议方案 A 核心</div><div class="v" id="synCoreVal">800 万円</div></div>
+          <div class="syn-kpi"><div class="k">建议 2038 卫星预算</div><div class="v" id="synOilVal" style="color:#b45309;">200 万円</div></div>
+          <div class="syn-kpi"><div class="k">2022 通胀熊实测</div><div class="v" id="syn2022Val" style="color:#059669;">+2.8%</div></div>
+        </div>
+        <div style="font-size:11px;color:#334155;margin-bottom:7px;">实测 2014–2026（3,070 交易日）：单跑方案 A 年化 +15.4% / 回撤 -28.7% / 夏普 0.86 / 2022 亏 -6.8%；配 20% 本模型 Std 后回撤压至 <strong>-23.4%</strong>、夏普破 <strong>1.00</strong>（配 Agg 年化 +16.7% / 夏普 1.04）。</div>
+        <button class="btn btn-outline btn-full" id="btnApplySatBudget" type="button" style="padding:7px 10px;font-size:12px;">⬇️ 将建议 2038 卫星预算填入上方现金框</button>
+      </div>
+    </details>
   </div>
 
   <!-- ALGORITHM FLOWCHART & BACKTEST CHART -->
@@ -671,18 +762,34 @@
     const wOil = p.target_weights["2038"] || 0;
     const wCash = p.target_cash;
     $("trancheSummary").textContent = p.strict_and
-      ? `HL∧SMA 双门控交集 + 40日突破（上限 ${fmtPct(p.max_weight, 0)}）`
-      : `50% 结构HL + 50% 周期SMA + 40日突破（上限 ${fmtPct(p.max_weight, 0)}）`;
+      ? `HL∧SMA 双门控交集 · 三阶段锁利（硬顶 ${fmtPct(p.max_weight, 0)}）`
+      : `双引擎大3/5浪 · 三阶段动态锁利（硬顶 ${fmtPct(p.max_weight, 0)}）`;
 
     const hl = ind.engine_hl;
     const ma = ind.engine_ma;
     const ch = ind.channel;
     const clx = ind.climax;
+    const cyc = ind.cycle || { sma200: 0, ratio_to_sma200: 0, threshold: 1.75, hi_scale: 0.7, trigger_px: 0, active: false };
+
+    // V3 5-Stage Wave Radar
+    const pc = ind.phase_code || (wOil > 0 ? (clx.active ? "WAVE5_TRIM" : (cyc.active ? "CYCLE_TAPER" : "WAVE3_FULL")) : ((hl.gate_on || ma.gate_on) ? "READY" : "SLEEP"));
+    const stageMap = {
+      SLEEP: ["SLEEP", "active-sleep"],
+      READY: ["READY", "active-ready"],
+      WAVE3_PROBE: ["WAVE3", "active-wave3"],
+      WAVE3_FULL: ["WAVE3", "active-wave3"],
+      CYCLE_TAPER: ["CYCLE", "active-cycle"],
+      WAVE5_TRIM: ["CLIMAX", "active-climax"],
+    };
+    const [activeStage, activeCls] = stageMap[pc] || ["SLEEP", "active-sleep"];
+    document.querySelectorAll("#radarStrip .radar-step").forEach((el) => {
+      el.className = "radar-step" + (el.dataset.stage === activeStage ? ` ${activeCls}` : "");
+    });
 
     const ws = $("waveStageStrip");
-    ws.className = "nav-strip num" + (clx.active && wOil > 0 ? " warn" : "");
+    ws.className = "nav-strip num" + ((clx.active || cyc.active) && wOil > 0 ? " warn" : "");
     ws.innerHTML = `<span>${ind.wave_stage}</span>` +
-      `<span style="font-weight:600;color:#475569">40日突破线 ${ch.high_enter.toLocaleString("en-US")} (${fmtSignedPct(ch.dist_high_pct, 1)}) · 离场L${ch.active_exit_window} ${ch.active_exit_px.toLocaleString("en-US")}</span>`;
+      `<span style="font-weight:600;color:#475569">40日突破 ${ch.high_enter.toLocaleString("en-US")} (${fmtSignedPct(ch.dist_high_pct, 1)}) · 离场L${ch.active_exit_window} ${ch.active_exit_px.toLocaleString("en-US")}</span>`;
 
     let barHtml = "";
     if (wOil > 0.005) barHtml += `<div class="alloc-seg seg-oil" style="width:${(wOil*100).toFixed(1)}%">${wOil >= 0.14 ? `2038 原油2x ${(wOil*100).toFixed(0)}%` : ""}</div>`;
@@ -693,7 +800,7 @@
       <div class="t-pill">
         <div class="code">2038.T 原油 2x ETN</div>
         <div class="pct" style="color:${wOil > 0 ? "#b45309" : "#94a3b8"}">${(wOil * 100).toFixed(1)}%</div>
-        <div class="sub">等效原油敞口 ${(wOil * 2).toFixed(2)}x</div>
+        <div class="sub">等效原油敞口 ${(wOil * 2).toFixed(2)}x${ind.phase_scale && ind.phase_scale < 1 ? ` · 锁利系数 ${(ind.phase_scale*100).toFixed(0)}%` : ""}</div>
       </div>
       <div class="t-pill">
         <div class="code">JPY 现金防线</div>
@@ -701,7 +808,7 @@
         <div class="sub">SBI ハイパー預金</div>
       </div>`;
 
-    // V2 Wave-3/Wave-5 Dual-Engine Live Dashboard
+    // V3 Wave-3/Wave-5 Dual-Engine Live Dashboard
     const hlBadge = hl.on ? "持仓中" : hl.gate_on ? "门控亮" : "休眠";
     const maBadge = ma.on ? "持仓中" : ma.gate_on ? "门控亮" : "休眠";
     $("engineGrid").innerHTML = `
@@ -718,9 +825,71 @@
         <div class="eng-kv">
           SMA20: <strong>${ma.sma_fast.toLocaleString("en-US")}</strong><br>
           SMA60: <strong>${ma.sma_slow.toLocaleString("en-US")}</strong><br>
-          过热率: <strong>${clx.ratio_to_sma60.toFixed(2)}x</strong> ${clx.active ? "🔥切5日止盈" : `(阈值${clx.threshold}x)`}
+          均线差: <strong>${fmtSignedPct(ma.spread_pct, 1)}</strong> (${ma.gate_on ? "✓多头" : "✕空头"})
         </div>
       </div>`;
+
+    // V3 3-Phase Risk Gauges (Cycle Altitude >1.75x SMA200 + Wave-5 Climax >1.35x SMA60)
+    const cycPct = Math.min(100, Math.max(4, (cyc.ratio_to_sma200 / cyc.threshold) * 100));
+    const clxPct = Math.min(100, Math.max(4, (clx.ratio_to_sma60 / clx.threshold) * 100));
+    $("meterGrid").innerHTML = `
+      <div class="meter-box">
+        <div class="meter-top"><span>🔵 周期海拔 (SMA200)</span><span style="color:${cyc.active ? "#1d4ed8" : "#334155"}">${cyc.ratio_to_sma200.toFixed(2)}x / ${cyc.threshold.toFixed(2)}x</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:${cycPct.toFixed(1)}%;background:${cyc.active ? "#2563eb" : "#64748b"};"></div></div>
+        <div class="meter-sub">${cyc.active ? "已触发阶段2：自动降速至七成" : `触及 ${Math.round(cyc.trigger_px || 0).toLocaleString("en-US")} 円 降速至 70%`}</div>
+      </div>
+      <div class="meter-box">
+        <div class="meter-top"><span>🔥 大5浪过热 (SMA60)</span><span style="color:${clx.active ? "#dc2626" : "#334155"}">${clx.ratio_to_sma60.toFixed(2)}x / ${clx.threshold.toFixed(2)}x</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:${clxPct.toFixed(1)}%;background:${clx.active ? "#dc2626" : "#d97706"};"></div></div>
+        <div class="meter-sub">${clx.active ? "已触发阶段3：半仓锁利 + 5日低止损" : `触及 ${Math.round(clx.trigger_px || (clx.sma60 * clx.threshold)).toLocaleString("en-US")} 円 半仓+L5`}</div>
+      </div>`;
+
+    // V3 Inline 60-Day Live Price & Channel SVG Chart (zero external dependencies)
+    const sp = signalData.sparkline_60d;
+    if (sp && Array.isArray(sp.close) && sp.close.length >= 10) {
+      $("sparkWrap").style.display = "block";
+      const W = 360, H = 114, padL = 6, padR = 46, padT = 8, padB = 16;
+      const n = sp.close.length;
+      const allVals = [...sp.close, ...sp.hi40, ...sp.lo10];
+      const maxClx = Math.max(...sp.climax_px);
+      if (maxClx < Math.max(...allVals) * 1.25) allVals.push(...sp.climax_px);
+      const loV = Math.min(...allVals) * 0.985;
+      const hiV = Math.max(...allVals) * 1.015;
+      const spanV = Math.max(hiV - loV, 1);
+      const xOf = (i) => padL + (i / (n - 1)) * (W - padL - padR);
+      const yOf = (v) => padT + (1 - (v - loV) / spanV) * (H - padT - padB);
+      const pts = (arr) => arr.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      const areaPts = `${pts(sp.close)} ${xOf(n - 1).toFixed(1)},${(H - padB).toFixed(1)} ${xOf(0).toFixed(1)},${(H - padB).toFixed(1)}`;
+      const lastC = sp.close[n - 1], lastH = sp.hi40[n - 1], lastL = sp.lo10[n - 1];
+      const yC = yOf(lastC), yH = yOf(lastH), yL = yOf(lastL);
+      let yHL = Math.max(10, Math.min(H - padB - 2, yH + 3));
+      let yCL = Math.max(10, Math.min(H - padB - 2, yC + 3));
+      let yLL = Math.max(10, Math.min(H - padB - 2, yL + 3));
+      if (yCL - yHL < 11) yCL = Math.min(H - padB - 2, yHL + 11);
+      if (yLL - yCL < 11) {
+        yCL = Math.max(yHL + 10, yLL - 11);
+        if (yLL - yCL < 10) yLL = Math.min(H - padB - 1, yCL + 10);
+      }
+      const showClx = sp.climax_px.every((v) => v <= hiV * 1.02 && v >= loV * 0.98);
+      $("sparkSvg").innerHTML = `
+        <defs><linearGradient id="spGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d97706" stop-opacity="0.22"/><stop offset="100%" stop-color="#d97706" stop-opacity="0.01"/></linearGradient></defs>
+        <line x1="${padL}" y1="${yH.toFixed(1)}" x2="${W - padR}" y2="${yH.toFixed(1)}" stroke="#e2e8f0" stroke-width="0.7"/>
+        <line x1="${padL}" y1="${yL.toFixed(1)}" x2="${W - padR}" y2="${yL.toFixed(1)}" stroke="#e2e8f0" stroke-width="0.7"/>
+        <polygon points="${areaPts}" fill="url(#spGrad)"/>
+        <polyline points="${pts(sp.hi40)}" fill="none" stroke="#059669" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+        <polyline points="${pts(sp.lo10)}" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+        ${showClx ? `<polyline points="${pts(sp.climax_px)}" fill="none" stroke="#d97706" stroke-width="1.1" stroke-dasharray="2 2"/>` : ""}
+        <polyline points="${pts(sp.close)}" fill="none" stroke="#0f172a" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="${xOf(n - 1).toFixed(1)}" cy="${yC.toFixed(1)}" r="3.1" fill="#b45309" stroke="#fff" stroke-width="1.2"/>
+        <text x="${W - padR + 3}" y="${yHL.toFixed(1)}" font-size="8.5" font-weight="700" fill="#059669">H40 ${Math.round(lastH)}</text>
+        <text x="${W - padR + 3}" y="${yCL.toFixed(1)}" font-size="8.5" font-weight="800" fill="#0f172a">现 ${Math.round(lastC)}</text>
+        <text x="${W - padR + 3}" y="${yLL.toFixed(1)}" font-size="8.5" font-weight="700" fill="#dc2626">L10 ${Math.round(lastL)}</text>
+        <text x="${padL}" y="${H - 3}" font-size="8.2" fill="#64748b">${sp.dates[0].slice(5)}</text>
+        <text x="${((W - padR + padL) / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="8.2" fill="#64748b">${sp.dates[Math.floor(n / 2)].slice(5)}</text>
+        <text x="${W - padR}" y="${H - 3}" text-anchor="end" font-size="8.2" fill="#64748b">${sp.dates[n - 1].slice(5)}</text>`;
+    } else {
+      $("sparkWrap").style.display = "none";
+    }
 
     const prem = lp.nav_premium_pct;
     const premWarn = prem !== null && Math.abs(prem) >= 0.03;
@@ -734,14 +903,16 @@
     const mkTr = (title, tr) => {
       if (!tr) return "";
       const m = tr.metrics["2038"];
+      const tc = tr.cycle || { ratio_to_sma200: 0 };
       return `<div class="tr-lbl">${title}（信号日 ${tr.signal_date} · 基准价 ${tr.signal_price} 円）</div>
         <table class="tr-table num">
-          <thead><tr><th>1M</th><th>3M</th><th>6M</th><th>RV20</th><th>结构HL</th><th>周期SMA</th><th>过热率</th><th>目标</th></tr></thead>
+          <thead><tr><th>1M</th><th>3M</th><th>RV20</th><th>结构HL</th><th>周期SMA</th><th>海拔200</th><th>过热60</th><th>目标</th></tr></thead>
           <tbody><tr>
-            <td>${fmtSignedPct(m.r21, 1)}</td><td>${fmtSignedPct(m.r63, 1)}</td><td>${fmtSignedPct(m.r126, 1)}</td>
+            <td>${fmtSignedPct(m.r21, 1)}</td><td>${fmtSignedPct(m.r63, 1)}</td>
             <td>${(m.rv20*100).toFixed(0)}%</td>
             <td>${tr.engine_hl.on ? "持仓" : tr.engine_hl.gate_on ? "待破" : "关"}</td>
             <td>${tr.engine_ma.on ? "持仓" : tr.engine_ma.gate_on ? "待破" : "关"}</td>
+            <td>${tc.ratio_to_sma200.toFixed(2)}x</td>
             <td>${tr.climax.ratio_to_sma60.toFixed(2)}x</td>
             <td><strong>${(tr.weights["2038"]*100).toFixed(1)}%</strong></td>
           </tr></tbody>
@@ -1221,6 +1392,30 @@
     $("btnClearLog").addEventListener("click", () => {
       if (confirm("确定清空本地成交流水？（不影响当前持仓口数）")) { state.logs = []; saveLocalState(); renderLogs(); showToast("流水已清空"); }
     });
+    const updateSynergyHelper = () => {
+      const totMan = Math.max(10, Number($("inpTotalAssets").value) || 1000);
+      const r = Number($("selSatRatio").value) || 0.20;
+      const oilMan = Math.round(totMan * r);
+      const coreMan = Math.max(0, Math.round(totMan - oilMan));
+      const r22Map = { "0.1": "-2.0%", "0.15": "+0.4%", "0.2": "+2.8%" };
+      $("synCoreVal").textContent = `${coreMan.toLocaleString("en-US")} 万円`;
+      $("synOilVal").textContent = `${oilMan.toLocaleString("en-US")} 万円`;
+      $("syn2022Val").textContent = r22Map[String(r)] || "+2.8%";
+      $("syn2022Val").style.color = r >= 0.15 ? "#059669" : "#dc2626";
+    };
+    $("inpTotalAssets").addEventListener("input", updateSynergyHelper);
+    $("selSatRatio").addEventListener("change", updateSynergyHelper);
+    $("btnApplySatBudget").addEventListener("click", () => {
+      const totMan = Math.max(10, Number($("inpTotalAssets").value) || 1000);
+      const r = Number($("selSatRatio").value) || 0.20;
+      const yen = Math.round(totMan * r) * 10000;
+      state.cash = yen;
+      $("inpCash").value = yen;
+      saveLocalState();
+      recalcAndRenderOrders();
+      showToast(`✅ 已将卫星预算 ${Math.round(totMan * r)} 万円填入现金框`);
+    });
+    updateSynergyHelper();
     document.querySelectorAll("[data-close]").forEach((btn) => btn.addEventListener("click", () => $(btn.dataset.close).classList.remove("open")));
     document.querySelectorAll(".modal-mask").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); }));
   }

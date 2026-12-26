@@ -47,16 +47,16 @@ def build_payload() -> dict:
             "trades": r.trades_per_year(),
         })
 
-    # Reference: legacy V1 (MAC 10/30 + Donchian 20/10, 50% cap)
-    v1_p = bt.make_preset_params("V1_STD")
-    r_v1 = bt.run(m, v1_p, FULL_START, METRICS_END, CAPITAL)
-    curves["V1_STD"] = r_v1.equity
+    # Reference: legacy V2 (Wave-3/5 exit-only climax, no half-trim / altitude taper)
+    v2_p = bt.make_preset_params("V2_STD")
+    r_v2 = bt.run(m, v2_p, FULL_START, METRICS_END, CAPITAL)
+    curves["V2_STD"] = r_v2.equity
     final.append({
-        "key": "V1_STD",
-        "cagr": r_v1.cagr(),
-        "maxdd": r_v1.maxdd(),
-        "value": r_v1.final_after_tax,
-        "trades": r_v1.trades_per_year(),
+        "key": "V2_STD",
+        "cagr": r_v2.cagr(),
+        "maxdd": r_v2.maxdd(),
+        "value": r_v2.final_after_tax,
+        "trades": r_v2.trades_per_year(),
     })
 
     # Benchmark: Buy & Hold 100% 2038

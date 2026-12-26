@@ -50,7 +50,7 @@ def round_tick(price: float, direction: str = "up") -> int:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="方案 2038 V2（周期大3/大5浪）日本特定口座实盘信号与下单清单 CLI")
+    ap = argparse.ArgumentParser(description="方案 2038 V3（三阶段周期大3/大5浪）日本特定口座实盘信号与下单清单 CLI")
     ap.add_argument("--preset", choices=list(u.PRESET_SPECS), default="OIL_STD", help="策略版本（默认 OIL_STD）")
     ap.add_argument("--cash", type=float, default=1_000_000.0, help="当前现金 / 買付余力（円）")
     ap.add_argument("--deposit", type=float, default=0.0, help="本次追加本金（円）")
@@ -73,16 +73,16 @@ def main() -> None:
     px = args.price if args.price > 0 else lp["price"]
     tw = p["target_weights"]["2038"]
     ind = p["live_indicators"]
-    hl, ma, ch, clx = ind["engine_hl"], ind["engine_ma"], ind["channel"], ind["climax"]
+    hl, ma, ch, clx, cyc = ind["engine_hl"], ind["engine_ma"], ind["channel"], ind["climax"], ind["cycle"]
 
-    print("=" * 76)
+    print("=" * 78)
     print(f"  {p['label']}")
     print(f"  基准日期: {payload['asof_date']} ({payload['calendar']['today_weekday']}) | 东京收盘: {payload['last_tokyo_date']} | 官方NAV: {payload['official_nav_date']}")
-    print("=" * 76)
+    print("=" * 78)
     prem = lp["nav_premium_pct"]
     prem_txt = f"{prem*100:+.2f}%" if prem is not None else "N/A"
     print(f"  2038.T 参考板价: {px:,.0f} 円 (官方NAV: {lp['official_nav']} 円, 折溢价: {prem_txt})")
-    print(f"  当前周期阶段: {ind['wave_stage']}")
+    print(f"  当前周期阶段: {ind['wave_stage']} (阶段系数 {ind['phase_scale']:.2f}x)")
     print(
         f"  引擎 A · 结构大浪 HL(40/100): {'[持仓]' if hl['on'] else '[空仓]'} "
         f"(门控{'亮✓' if hl['gate_on'] else '暗✕'}: 40d低={hl['min_recent']:.0f} vs 前100d低={hl['min_prior']:.0f})"
@@ -93,8 +93,11 @@ def main() -> None:
     )
     print(
         f"  突破与离场线: 40日高点={ch['high_enter']:.0f} ({ch['dist_high_pct']*100:+.1f}%) | "
-        f"当前离场线 L{ch['active_exit_window']}={ch['active_exit_px']:.0f} | "
-        f"大5浪过热率={clx['ratio_to_sma60']:.2f}x (阈值 {clx['threshold']:.2f}x{' 🔥加速收紧!' if clx['active'] else ''})"
+        f"当前离场线 L{ch['active_exit_window']}={ch['active_exit_px']:.0f}"
+    )
+    print(
+        f"  V3 三阶段风控: 周期海拔={cyc['ratio_to_sma200']:.2f}x (阈值 {cyc['threshold']:.2f}x → 70%{' 🔵高位降速' if cyc['active'] else ''}) | "
+        f"大5浪过热={clx['ratio_to_sma60']:.2f}x (阈值 {clx['threshold']:.2f}x → 50%+L5{' 🔥半仓锁利!' if clx['active'] else ''})"
     )
     print(f"  目标仓位: 2038.T = {tw*100:.1f}%  |  日元现金 = {p['target_cash']*100:.1f}%")
     if p["blockers"]:

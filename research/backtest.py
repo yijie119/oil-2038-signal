@@ -57,8 +57,12 @@ class Params:
     gate_fast: int = 20                # fast SMA for macro trend gate
     gate_slow: int = 60                # slow SMA for macro trend gate
     climax_ma: int = 60                # SMA baseline for Wave-5 parabolic climax check
-    climax_mult: float | None = 1.35   # tighten exit to climax_exit when Close > SMA(climax_ma) * climax_mult
+    climax_mult: float | None = 1.35   # Phase 3: when Close > SMA(climax_ma) * climax_mult -> climax_scale + L5 exit
     climax_exit: int = 5               # tight exit window during Wave-5 parabolic climax
+    climax_scale: float = 0.50         # V3 Phase-3 parabolic half-harvest multiplier (1.0 = V2 exit-only)
+    cycle_ma: int = 200                # long-cycle SMA baseline for oil super-cycle altitude
+    cycle_hi: float | None = 1.75      # Phase 2: when Close > SMA(cycle_ma) * cycle_hi -> hi_scale taper
+    hi_scale: float = 0.70             # V3 Phase-2 late-cycle altitude taper multiplier (1.0 = disabled)
     horizons: tuple[int, ...] = (21, 63, 126)
     ma_window: int = 100
     ma_windows: tuple[int, ...] = (20, 60, 120)
@@ -87,7 +91,7 @@ class Params:
 
 
 def make_preset_params(key: str) -> Params:
-    """Canonical V2 strategy presets used across research, live signal updater, A4 flowcharts, and PWA."""
+    """Canonical V3 strategy presets (plus V2_STD / V1_STD legacy benchmarks) used across research, signal, flowcharts, and PWA."""
     wave_hl = Params(
         signal_type="wave_donchian",
         gate_type="hl",
@@ -98,6 +102,10 @@ def make_preset_params(key: str) -> Params:
         climax_ma=60,
         climax_mult=1.35,
         climax_exit=5,
+        climax_scale=0.50,
+        cycle_ma=200,
+        cycle_hi=1.75,
+        hi_scale=0.70,
         max_weight=1.0,
     )
     wave_ma = Params(
@@ -110,11 +118,15 @@ def make_preset_params(key: str) -> Params:
         climax_ma=60,
         climax_mult=1.35,
         climax_exit=5,
+        climax_scale=0.50,
+        cycle_ma=200,
+        cycle_hi=1.75,
+        hi_scale=0.70,
         max_weight=1.0,
     )
 
     if key == "OIL_STD":
-        # V2 Balanced primary: 50% Higher-Low Wave + 50% Macro-Trend Wave, max 50% cap (0% / 25% / 50%)
+        # V3 Balanced primary: 3-phase Wave-3/5 dual engine, max 50% cap (0% / 25% / 35% / 50%)
         return Params(
             blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
@@ -122,7 +134,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_AGG":
-        # V2 Aggressive satellite: same Wave-3/5 dual engine, max 70% cap (0% / 35% / 70%)
+        # V3 Aggressive satellite: same 3-phase Wave-3/5 dual engine, max 70% cap (0% / 35% / 49% / 70%)
         return Params(
             blend=(replace(wave_hl, max_weight=0.70), replace(wave_ma, max_weight=0.70)),
             max_weight=0.70,
@@ -130,7 +142,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_WEEKLY":
-        # V2 Low-maintenance weekly: Monday-only evaluation of the same Wave-3/5 dual engine, max 50% cap
+        # V3 Low-maintenance weekly: Monday-only evaluation of the 3-phase Wave-3/5 dual engine, max 50% cap
         return Params(
             blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
@@ -139,7 +151,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_SNIPER":
-        # V2 High-conviction Wave-3/5 Sniper: strict intersection (HL(40/100) AND SMA(20>60)) + Don(40/10) + Climax, 60% cap
+        # V3 High-conviction Sniper: strict intersection (HL(40/100) AND SMA(20>60)) + 3-phase Wave-3/5, 60% cap
         return Params(
             signal_type="wave_donchian",
             gate_type="hl_and_sma",
@@ -152,7 +164,21 @@ def make_preset_params(key: str) -> Params:
             climax_ma=60,
             climax_mult=1.35,
             climax_exit=5,
+            climax_scale=0.50,
+            cycle_ma=200,
+            cycle_hi=1.75,
+            hi_scale=0.70,
             max_weight=0.60,
+            rebalance_mode="daily",
+            band=0.08,
+        )
+    if key == "V2_STD":
+        # Legacy V2 baseline (Wave-3/5 exit-only climax, no half-trim, no SMA200 altitude taper)
+        v2_hl = replace(wave_hl, climax_scale=1.0, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
+        v2_ma = replace(wave_ma, climax_scale=1.0, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
+        return Params(
+            blend=(v2_hl, v2_ma),
+            max_weight=0.50,
             rebalance_mode="daily",
             band=0.08,
         )
@@ -210,6 +236,18 @@ def load_market(
     nav = nav_df["NAV"].astype(float).dropna()
     nav = nav[nav > 0]
 
+    if source == "market_warm":
+        # Official Nomura NAV prior to 2038.csv start (clean 200d warmup) + live TSE 2038.T Open/Close thereafter
+        df = pd.read_csv(data_dir / "2038.csv", parse_dates=["Date"], index_col="Date").sort_index()
+        df = df.dropna(subset=["Open", "Close"])
+        df = df[(df["Open"] > 0) & (df["Close"] > 0)]
+        pre_nav = nav[nav.index < df.index[0]]
+        days = pre_nav.index.append(df.index)
+        close = np.concatenate([pre_nav.to_numpy(dtype=float), df["Close"].to_numpy(dtype=float)])
+        exec_px = np.concatenate([pre_nav.to_numpy(dtype=float), df["Open"].to_numpy(dtype=float)])
+        val_px = np.concatenate([pre_nav.to_numpy(dtype=float), df["Close"].to_numpy(dtype=float)])
+        return Market(days=days, close=close, exec_px=exec_px, val_px=val_px, name="2038.T_LIVE_WARM_OPEN")
+
     if source == "synthetic_long":
         n225 = pd.read_csv(data_dir / "N225.csv", parse_dates=["Date"], index_col="Date").sort_index()["Close"].dropna()
         clf = pd.read_csv(data_dir / "CLF.csv", parse_dates=["Date"], index_col="Date").sort_index()["Close"].dropna()
@@ -263,6 +301,8 @@ def required_warmup(p: Params) -> int:
             req = max(req, p.gate_slow)
         if p.climax_mult is not None:
             req = max(req, p.climax_ma)
+        if p.cycle_hi is not None and p.cycle_ma > 0:
+            req = max(req, p.cycle_ma)
     elif p.signal_type == "mac":
         req = max(req, p.slow_window)
     elif p.signal_type == "donchian":
@@ -324,18 +364,28 @@ def wave_donchian_state_series(
     climax_ma: int = 60,
     climax_mult: float | None = 1.35,
     climax_exit: int = 5,
+    climax_scale: float = 0.50,
+    cycle_ma: int = 200,
+    cycle_hi: float | None = 1.75,
+    hi_scale: float = 0.70,
 ) -> np.ndarray:
-    """Strictly causal V2 Cyclical Wave-3/Wave-5 breakout state in {0.0, 1.0}.
+    """Strictly causal V3 3-Phase Cyclical Wave-3/Wave-5 strength in [0.0, 1.0].
 
     - Entry requires `close[t] > max(close[t - enter_window : t])` AND `gate[t]` True (filters out
       Wave-1 dead-cat bounces and bear-market B-waves).
-    - Exit triggers immediately on `close[t] < min(close[t - use_ext : t])`, where `use_ext` tightens
-      from `exit_window` (10d) to `climax_exit` (5d) whenever `close[t] > SMA(climax_ma)[t] * climax_mult`
-      (Wave-5 parabolic blow-off protection).
+    - While in wave, exit triggers immediately on `close[t] < min(close[t - use_ext : t])`, where `use_ext`
+      tightens from `exit_window` (10d) to `climax_exit` (5d) whenever `close[t] > SMA(climax_ma)[t] * climax_mult`.
+    - Strict-cap 3-phase sizing (never > 1.0):
+        * Phase 1 (Wave-3 Main Impulse): `1.00`
+        * Phase 2 (Late Super-Cycle Altitude, `Close > SMA(cycle_ma) * cycle_hi`): `hi_scale` (default `0.70`)
+        * Phase 3 (Wave-5 Parabolic Blow-Off, `Close > SMA(climax_ma) * climax_mult`): `climax_scale` (default `0.50`) + `L5` stop
+      Setting `climax_scale=1.0, cycle_hi=None` recovers legacy V2 exactly.
     """
     n = len(close)
     state = np.zeros(n, dtype=float)
-    s_climax = pd.Series(close, dtype=float).rolling(climax_ma).mean().to_numpy() if climax_mult is not None else None
+    s = pd.Series(close, dtype=float)
+    s_climax = s.rolling(climax_ma).mean().to_numpy() if climax_mult is not None else None
+    s_cycle = s.rolling(cycle_ma).mean().to_numpy() if (cycle_hi is not None and cycle_ma > 0) else None
     start = max(enter_window, exit_window, climax_exit if climax_mult is not None else 0)
     in_pos = False
     for t in range(start, n):
@@ -344,16 +394,33 @@ def wave_donchian_state_series(
         ok = True if gate is None else bool(gate[t])
         if not in_pos and px > hi and ok:
             in_pos = True
-        elif in_pos:
-            use_ext = (
-                climax_exit
-                if (climax_mult is not None and np.isfinite(s_climax[t]) and px > s_climax[t] * climax_mult)
-                else exit_window
+        if in_pos:
+            clx_on = bool(
+                climax_mult is not None
+                and s_climax is not None
+                and np.isfinite(s_climax[t])
+                and s_climax[t] > 0.0
+                and px > s_climax[t] * climax_mult
             )
+            cyc_on = bool(
+                cycle_hi is not None
+                and s_cycle is not None
+                and np.isfinite(s_cycle[t])
+                and s_cycle[t] > 0.0
+                and px > s_cycle[t] * cycle_hi
+            )
+            use_ext = climax_exit if clx_on else exit_window
             lo = float(np.min(close[t - use_ext : t]))
             if px < lo:
                 in_pos = False
-        state[t] = 1.0 if in_pos else 0.0
+                state[t] = 0.0
+                continue
+            sc = 1.0
+            if cyc_on:
+                sc = min(sc, hi_scale)
+            if clx_on:
+                sc = min(sc, climax_scale)
+            state[t] = sc
     return state
 
 
@@ -384,6 +451,10 @@ def compute_signal_series(close: np.ndarray, p: Params) -> np.ndarray:
             climax_ma=p.climax_ma,
             climax_mult=p.climax_mult,
             climax_exit=p.climax_exit,
+            climax_scale=p.climax_scale,
+            cycle_ma=p.cycle_ma,
+            cycle_hi=p.cycle_hi,
+            hi_scale=p.hi_scale,
         )
     elif p.signal_type == "mac":
         fast = s.rolling(p.fast_window).mean().to_numpy()

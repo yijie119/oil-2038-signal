@@ -39,15 +39,16 @@ def _synthetic_market(n: int = 460, seed: int = 42) -> bt.Market:
 
 
 def test_signal_series_matches_update_signal_on_synthetic() -> None:
-    m = _synthetic_market(460, seed=7)
+    m = _synthetic_market(480, seed=7)
     s = pd.Series(m.close, index=m.days)
     for key in ("OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER"):
         p = bt.make_preset_params(key)
         vec = bt.compute_signal_series(m.close, p)
         strict_and = (key == "OIL_SNIPER")
-        for idx in (160, 210, 270, 330, 390, 459):
+        for idx in (210, 260, 310, 360, 410, 479):
             snap = u.compute_engine_snapshot(s, idx, p.max_weight, strict_and=strict_and)
             assert snap["weights"]["2038"] == pytest.approx(float(vec[idx]), abs=1e-6)
+            assert 0.0 <= snap["weights"]["2038"] <= p.max_weight + 1e-9
 
 
 @pytest.mark.skipif(not HAS_DATA, reason="research/data/2038_nav.csv not downloaded")
@@ -57,18 +58,48 @@ def test_signal_series_matches_update_signal_on_real_nav() -> None:
     for key in ("OIL_STD", "OIL_AGG", "OIL_SNIPER"):
         p = bt.make_preset_params(key)
         vec = bt.compute_signal_series(m.close, p)
+        assert float(vec.max()) <= p.max_weight + 1e-12
         strict_and = (key == "OIL_SNIPER")
-        for idx in range(300, len(m.days), 211):
+        # Include regular strides PLUS specific high-altitude / climax dates (2022-03 & 2026-03)
+        check_indices = list(range(300, len(m.days), 211))
+        for special in ("2022-03-08", "2022-06-08", "2026-03-10", "2026-10-15"):
+            pos = int(m.days.searchsorted(pd.Timestamp(special)))
+            if 220 <= pos < len(m.days):
+                check_indices.append(pos)
+        for idx in sorted(set(check_indices)):
             snap = u.compute_engine_snapshot(s, idx, p.max_weight, strict_and=strict_and)
             assert snap["weights"]["2038"] == pytest.approx(float(vec[idx]), abs=1e-6)
 
 
+def test_v3_three_phase_sizing_and_strict_cap_invariant() -> None:
+    """Verify V3 transitions cleanly through Phase 1 (1.0x), Phase 2 (>1.75x SMA200 -> 0.70x),
+    Phase 3 (>1.35x SMA60 -> 0.50x + L5 exit), and NEVER exceeds max_weight."""
+    n = 320
+    days = pd.bdate_range("2022-01-04", periods=n)
+    px = np.full(n, 1000.0)
+    px[0:100] = 600.0        # deep prior trough so HL(40/100) is True later
+    px[100:210] = 950.0      # calm base so SMA200 ~ 780, SMA60 = 950
+    px[210:230] = 1050.0     # Phase 1 breakout (> 950): 1050/SMA60 ~ 1.09 (<1.35), 1050/SMA200 ~ 1.32 (<1.75) -> 1.00x
+    px[230:260] = 1520.0     # Parabolic jump > 1.35*SMA60 -> Phase 3 (0.50x + L5)
+    # Slow steady climb from 260..299 where Close/SMA60 cools < 1.35 while Close/SMA200 > 1.75 -> Phase 2 (0.70x)
+    px[260:300] = np.linspace(1540.0, 2280.0, 40)
+    px[300:] = 1500.0        # sharp breakdown < L10 -> exit to 0.0
+    p = bt.make_preset_params("OIL_STD")
+    vec = bt.compute_signal_series(px, p)
+
+    assert float(vec.max()) <= p.max_weight + 1e-12
+    assert vec[215] == pytest.approx(0.50, abs=1e-6)       # Phase 1: 1.00 * 50% = 50%
+    assert vec[232] == pytest.approx(0.25, abs=1e-6)       # Phase 3: 0.50 * 50% = 25%
+    assert vec[295] == pytest.approx(0.35, abs=1e-6)       # Phase 2: 0.70 * 50% = 35%
+    assert vec[305] == pytest.approx(0.0, abs=1e-6)        # Exited cleanly to 0%
+
+
 @pytest.mark.parametrize("key", ("OIL_STD", "OIL_WEEKLY", "OIL_SNIPER"))
 def test_no_lookahead(key: str) -> None:
-    m1 = _synthetic_market(420, seed=99)
+    m1 = _synthetic_market(480, seed=99)
     p = bt.make_preset_params(key)
-    start = str(m1.days[160].date())
-    cut_idx = 260
+    start = str(m1.days[210].date())
+    cut_idx = 310
     cut_day = m1.days[cut_idx]
 
     c2 = m1.close.copy()
@@ -89,20 +120,18 @@ def test_no_lookahead(key: str) -> None:
 
 
 def test_delay_queue_uses_stale_snapshot() -> None:
-    # Construct a clean Wave-3 breakout on day 180 where both HL(40/100) and SMA(20>60) are True:
-    # days 0..99: trough at 600; days 100..179: base climbing from 900 -> 1050 (so SMA20 > SMA60 & min40 > min100, flat ceiling 1050);
-    # day 180: jumps to 1500 breaking 40-day high!
-    n = 210
+    # Construct a clean Wave-3 breakout on day 240 after 200d warmup where HL(40/100) and SMA(20>60) are True:
+    n = 270
     days = pd.bdate_range("2023-01-04", periods=n)
     px = np.full(n, 1000.0)
-    px[0:100] = 600.0
-    px[100:130] = 850.0
-    px[130:180] = 1020.0
-    px[145] = 1100.0
-    px[150] = 950.0       # breaks 10d low (1020) -> cleanly exits to 0% before start=day 160
-    px[151:180] = 1020.0  # stays <= 1100 (40d high) so 0% through day 179; HL & SMA20>SMA60 both True
-    px[180:] = 1500.0     # crisp breakout > 1100 on day 180!
-    m = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="STEP_V2")
+    px[0:140] = 600.0
+    px[140:180] = 850.0
+    px[180:240] = 1020.0
+    px[205] = 1100.0
+    px[210] = 950.0       # breaks 10d low -> cleanly exits to 0% before start=day 220
+    px[211:240] = 1020.0  # stays <= 1100 (40d high) so 0% through day 239; HL & SMA20>SMA60 both True
+    px[240:] = 1200.0     # crisp breakout > 1100 (below 1.35*SMA60 & 1.75*SMA200 -> Phase 1 full 50%)
+    m = bt.Market(days=days, close=px, exec_px=px.copy(), val_px=px.copy(), name="STEP_V3")
 
     p0 = bt.make_preset_params("OIL_STD")
     p1 = bt.Params(
@@ -112,20 +141,20 @@ def test_delay_queue_uses_stale_snapshot() -> None:
         band=p0.band,
         delay=1,
     )
-    start = str(days[160].date())
+    start = str(days[220].date())
     r0 = bt.run(m, p0, start)
     r1 = bt.run(m, p1, start)
 
-    d180, d181, d182 = days[180], days[181], days[182]
-    assert r0.weights.loc[d180] == 0.0
-    assert r0.weights.loc[d181] > 0.40
-    assert r1.weights.loc[d181] == 0.0
-    assert r1.weights.loc[d182] > 0.40
+    d240, d241, d242 = days[240], days[241], days[242]
+    assert r0.weights.loc[d240] == 0.0
+    assert r0.weights.loc[d241] > 0.40
+    assert r1.weights.loc[d241] == 0.0
+    assert r1.weights.loc[d242] > 0.40
 
 
 def test_tax_ledger_by_hand() -> None:
     """Verify Japanese 特定口座 20.315% moving-average cost & zero-tax monotonicity."""
-    m = _synthetic_market(320, seed=12)
+    m = _synthetic_market(360, seed=12)
     # Hand-check exact tax math on a 1-trade buy-and-hold gain
     days = pd.bdate_range("2024-01-04", periods=80)
     px = np.linspace(1000.0, 1400.0, 80)
@@ -137,8 +166,8 @@ def test_tax_ledger_by_hand() -> None:
 
     p_base = bt.make_preset_params("OIL_STD")
     p_zero = bt.Params(blend=p_base.blend, max_weight=p_base.max_weight, rebalance_mode="daily", band=p_base.band, cost=0.0, tax=0.0)
-    r_tax = bt.run(m, p_base, str(m.days[160].date()))
-    r_zero = bt.run(m, p_zero, str(m.days[160].date()))
+    r_tax = bt.run(m, p_base, str(m.days[210].date()))
+    r_zero = bt.run(m, p_zero, str(m.days[210].date()))
     assert r_zero.final_after_tax >= r_tax.final_after_tax
 
 
