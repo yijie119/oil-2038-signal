@@ -1,0 +1,152 @@
+name: Daily Scheme 2038 Signal & Pages Deploy
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    # Times in UTC (JST = UTC+9). Scheduled multiple times because GitHub Actions cron can start late.
+    # Every Tokyo morning (Mon-Fri 06:20, 07:05, 07:50 JST)
+    - cron: '20 21 * * 0-4'   # 06:20 JST
+    - cron: '5 22 * * 0-4'    # 07:05 JST
+    - cron: '50 22 * * 0-4'   # 07:50 JST
+    # Evening post-close refresh (Mon-Fri 17:40 JST, after TSE close & Nomura NAV update)
+    - cron: '40 8 * * 1-5'    # 17:40 JST
+  workflow_dispatch:
+    inputs:
+      asof:
+        description: 'Optional JST date YYYY-MM-DD (leave empty for today JST)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run || 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'schedule'
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - if: github.event_name == 'schedule'
+        run: pip install -r requirements.txt
+      - id: decide
+        if: github.event_name == 'schedule'
+        run: python scripts/schedule_gate.py
+
+  update-and-build:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    concurrency:
+      group: signal-2038-build
+      cancel-in-progress: false
+    outputs:
+      blocked: ${{ steps.check.outputs.blocked }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate latest Scheme 2038 public signal JSON
+        env:
+          INPUT_ASOF: ${{ github.event.inputs.asof }}
+        run: |
+          cp docs/signal_latest.json "$RUNNER_TEMP/previous.json" || true
+          if [ -n "$INPUT_ASOF" ]; then
+            python scripts/update_signal.py --asof "$INPUT_ASOF" --out docs/signal_latest.json
+          else
+            python scripts/update_signal.py --out docs/signal_latest.json
+          fi
+
+      - name: Notify on signal change, rebalance day, or data warning
+        continue-on-error: true
+        env:
+          NOTIFY_WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK }}
+          PAGES_URL: ${{ secrets.PAGES_URL }}
+        run: python scripts/notify.py --current docs/signal_latest.json --previous "$RUNNER_TEMP/previous.json"
+
+      - name: Commit updated signal_latest.json to main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/signal_latest.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update Scheme 2038 signal ($(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST'))"
+            git push || (git pull --rebase origin main && git push)
+          fi
+
+      - name: Check whether the signal may be traded
+        id: check
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          p = json.load(open("docs/signal_latest.json", encoding="utf-8"))["presets"]["OIL_STD"]
+          print("blocked=" + ("true" if p["is_rebal_today"] and p["blockers"] else "false"))
+          PY
+
+      - name: Regenerate A4 flowcharts from the latest signal
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          python scripts/generate_flowchart_a4.py
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload docs artifact for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './docs'
+
+  deploy-pages:
+    needs: update-and-build
+    if: needs.update-and-build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  alert-blocked:
+    needs: [update-and-build, deploy-pages]
+    if: needs.update-and-build.outputs.blocked == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::调仓日信号数据不完整，请先不要下单。详情见网页红色提示。"
+          exit 1

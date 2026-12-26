@@ -1,0 +1,919 @@
+{
+  "schema_version": 1,
+  "generated_at_jst": "2026-12-26 13:23 JST",
+  "asof_date": "2026-12-26",
+  "data_source": "nomura_nav+yahoo_live",
+  "last_tokyo_date": "2026-12-25",
+  "official_nav_date": "2026-12-24",
+  "calendar": {
+    "cur_month": "2026-12",
+    "today_td_num": 19,
+    "is_tse_open_today": false,
+    "today_weekday": "周六",
+    "is_tranche_a_day": false,
+    "is_tranche_b_day": false,
+    "is_week_first_day": false,
+    "tranche_b_label": "2026-12 第10交易日收盘 (本月切片B)"
+  },
+  "rebal_schedule": {
+    "dual_slice": [
+      {
+        "date": "2026-11-02",
+        "tranche": "A",
+        "signal_date": "2026-10-30"
+      },
+      {
+        "date": "2026-11-17",
+        "tranche": "B",
+        "signal_date": "2026-11-16"
+      },
+      {
+        "date": "2026-12-01",
+        "tranche": "A",
+        "signal_date": "2026-11-30"
+      },
+      {
+        "date": "2026-12-15",
+        "tranche": "B",
+        "signal_date": "2026-12-14"
+      },
+      {
+        "date": "2027-01-04",
+        "tranche": "A",
+        "signal_date": "2026-12-30"
+      },
+      {
+        "date": "2027-01-19",
+        "tranche": "B",
+        "signal_date": "2027-01-18"
+      },
+      {
+        "date": "2027-02-01",
+        "tranche": "A",
+        "signal_date": "2027-01-29"
+      },
+      {
+        "date": "2027-02-16",
+        "tranche": "B",
+        "signal_date": "2027-02-15"
+      },
+      {
+        "date": "2027-03-01",
+        "tranche": "A",
+        "signal_date": "2027-02-26"
+      },
+      {
+        "date": "2027-03-15",
+        "tranche": "B",
+        "signal_date": "2027-03-12"
+      },
+      {
+        "date": "2027-04-01",
+        "tranche": "A",
+        "signal_date": "2027-03-31"
+      },
+      {
+        "date": "2027-04-15",
+        "tranche": "B",
+        "signal_date": "2027-04-14"
+      },
+      {
+        "date": "2027-05-06",
+        "tranche": "A",
+        "signal_date": "2027-04-30"
+      },
+      {
+        "date": "2027-05-20",
+        "tranche": "B",
+        "signal_date": "2027-05-19"
+      },
+      {
+        "date": "2027-06-01",
+        "tranche": "A",
+        "signal_date": "2027-05-31"
+      },
+      {
+        "date": "2027-06-15",
+        "tranche": "B",
+        "signal_date": "2027-06-14"
+      },
+      {
+        "date": "2027-07-01",
+        "tranche": "A",
+        "signal_date": "2027-06-30"
+      },
+      {
+        "date": "2027-07-15",
+        "tranche": "B",
+        "signal_date": "2027-07-14"
+      },
+      {
+        "date": "2027-08-02",
+        "tranche": "A",
+        "signal_date": "2027-07-30"
+      },
+      {
+        "date": "2027-08-17",
+        "tranche": "B",
+        "signal_date": "2027-08-16"
+      },
+      {
+        "date": "2027-09-01",
+        "tranche": "A",
+        "signal_date": "2027-08-31"
+      },
+      {
+        "date": "2027-09-15",
+        "tranche": "B",
+        "signal_date": "2027-09-14"
+      },
+      {
+        "date": "2027-10-01",
+        "tranche": "A",
+        "signal_date": "2027-09-30"
+      },
+      {
+        "date": "2027-10-18",
+        "tranche": "B",
+        "signal_date": "2027-10-15"
+      },
+      {
+        "date": "2027-11-01",
+        "tranche": "A",
+        "signal_date": "2027-10-29"
+      },
+      {
+        "date": "2027-11-16",
+        "tranche": "B",
+        "signal_date": "2027-11-15"
+      },
+      {
+        "date": "2027-12-01",
+        "tranche": "A",
+        "signal_date": "2027-11-30"
+      },
+      {
+        "date": "2027-12-15",
+        "tranche": "B",
+        "signal_date": "2027-12-14"
+      }
+    ],
+    "weekly_full": [
+      {
+        "date": "2026-11-24",
+        "tranche": "W",
+        "signal_date": "2026-11-20"
+      },
+      {
+        "date": "2026-11-30",
+        "tranche": "W",
+        "signal_date": "2026-11-27"
+      },
+      {
+        "date": "2026-12-07",
+        "tranche": "W",
+        "signal_date": "2026-12-04"
+      },
+      {
+        "date": "2026-12-14",
+        "tranche": "W",
+        "signal_date": "2026-12-11"
+      },
+      {
+        "date": "2026-12-21",
+        "tranche": "W",
+        "signal_date": "2026-12-18"
+      },
+      {
+        "date": "2026-12-28",
+        "tranche": "W",
+        "signal_date": "2026-12-25"
+      },
+      {
+        "date": "2027-01-04",
+        "tranche": "W",
+        "signal_date": "2026-12-30"
+      },
+      {
+        "date": "2027-01-12",
+        "tranche": "W",
+        "signal_date": "2027-01-08"
+      },
+      {
+        "date": "2027-01-18",
+        "tranche": "W",
+        "signal_date": "2027-01-15"
+      },
+      {
+        "date": "2027-01-25",
+        "tranche": "W",
+        "signal_date": "2027-01-22"
+      },
+      {
+        "date": "2027-02-01",
+        "tranche": "W",
+        "signal_date": "2027-01-29"
+      },
+      {
+        "date": "2027-02-08",
+        "tranche": "W",
+        "signal_date": "2027-02-05"
+      },
+      {
+        "date": "2027-02-15",
+        "tranche": "W",
+        "signal_date": "2027-02-12"
+      },
+      {
+        "date": "2027-02-22",
+        "tranche": "W",
+        "signal_date": "2027-02-19"
+      },
+      {
+        "date": "2027-03-01",
+        "tranche": "W",
+        "signal_date": "2027-02-26"
+      },
+      {
+        "date": "2027-03-08",
+        "tranche": "W",
+        "signal_date": "2027-03-05"
+      },
+      {
+        "date": "2027-03-15",
+        "tranche": "W",
+        "signal_date": "2027-03-12"
+      },
+      {
+        "date": "2027-03-23",
+        "tranche": "W",
+        "signal_date": "2027-03-19"
+      },
+      {
+        "date": "2027-03-29",
+        "tranche": "W",
+        "signal_date": "2027-03-26"
+      },
+      {
+        "date": "2027-04-05",
+        "tranche": "W",
+        "signal_date": "2027-04-02"
+      },
+      {
+        "date": "2027-04-12",
+        "tranche": "W",
+        "signal_date": "2027-04-09"
+      },
+      {
+        "date": "2027-04-19",
+        "tranche": "W",
+        "signal_date": "2027-04-16"
+      },
+      {
+        "date": "2027-04-26",
+        "tranche": "W",
+        "signal_date": "2027-04-23"
+      },
+      {
+        "date": "2027-05-06",
+        "tranche": "W",
+        "signal_date": "2027-04-30"
+      },
+      {
+        "date": "2027-05-10",
+        "tranche": "W",
+        "signal_date": "2027-05-07"
+      },
+      {
+        "date": "2027-05-17",
+        "tranche": "W",
+        "signal_date": "2027-05-14"
+      },
+      {
+        "date": "2027-05-24",
+        "tranche": "W",
+        "signal_date": "2027-05-21"
+      },
+      {
+        "date": "2027-05-31",
+        "tranche": "W",
+        "signal_date": "2027-05-28"
+      },
+      {
+        "date": "2027-06-07",
+        "tranche": "W",
+        "signal_date": "2027-06-04"
+      },
+      {
+        "date": "2027-06-14",
+        "tranche": "W",
+        "signal_date": "2027-06-11"
+      },
+      {
+        "date": "2027-06-21",
+        "tranche": "W",
+        "signal_date": "2027-06-18"
+      },
+      {
+        "date": "2027-06-28",
+        "tranche": "W",
+        "signal_date": "2027-06-25"
+      },
+      {
+        "date": "2027-07-05",
+        "tranche": "W",
+        "signal_date": "2027-07-02"
+      },
+      {
+        "date": "2027-07-12",
+        "tranche": "W",
+        "signal_date": "2027-07-09"
+      },
+      {
+        "date": "2027-07-20",
+        "tranche": "W",
+        "signal_date": "2027-07-16"
+      },
+      {
+        "date": "2027-07-26",
+        "tranche": "W",
+        "signal_date": "2027-07-23"
+      },
+      {
+        "date": "2027-08-02",
+        "tranche": "W",
+        "signal_date": "2027-07-30"
+      },
+      {
+        "date": "2027-08-09",
+        "tranche": "W",
+        "signal_date": "2027-08-06"
+      },
+      {
+        "date": "2027-08-16",
+        "tranche": "W",
+        "signal_date": "2027-08-13"
+      },
+      {
+        "date": "2027-08-23",
+        "tranche": "W",
+        "signal_date": "2027-08-20"
+      },
+      {
+        "date": "2027-08-30",
+        "tranche": "W",
+        "signal_date": "2027-08-27"
+      },
+      {
+        "date": "2027-09-06",
+        "tranche": "W",
+        "signal_date": "2027-09-03"
+      },
+      {
+        "date": "2027-09-13",
+        "tranche": "W",
+        "signal_date": "2027-09-10"
+      },
+      {
+        "date": "2027-09-21",
+        "tranche": "W",
+        "signal_date": "2027-09-17"
+      },
+      {
+        "date": "2027-09-27",
+        "tranche": "W",
+        "signal_date": "2027-09-24"
+      },
+      {
+        "date": "2027-10-04",
+        "tranche": "W",
+        "signal_date": "2027-10-01"
+      },
+      {
+        "date": "2027-10-12",
+        "tranche": "W",
+        "signal_date": "2027-10-08"
+      },
+      {
+        "date": "2027-10-18",
+        "tranche": "W",
+        "signal_date": "2027-10-15"
+      },
+      {
+        "date": "2027-10-25",
+        "tranche": "W",
+        "signal_date": "2027-10-22"
+      },
+      {
+        "date": "2027-11-01",
+        "tranche": "W",
+        "signal_date": "2027-10-29"
+      },
+      {
+        "date": "2027-11-08",
+        "tranche": "W",
+        "signal_date": "2027-11-05"
+      },
+      {
+        "date": "2027-11-15",
+        "tranche": "W",
+        "signal_date": "2027-11-12"
+      },
+      {
+        "date": "2027-11-22",
+        "tranche": "W",
+        "signal_date": "2027-11-19"
+      },
+      {
+        "date": "2027-11-29",
+        "tranche": "W",
+        "signal_date": "2027-11-26"
+      },
+      {
+        "date": "2027-12-06",
+        "tranche": "W",
+        "signal_date": "2027-12-03"
+      },
+      {
+        "date": "2027-12-13",
+        "tranche": "W",
+        "signal_date": "2027-12-10"
+      },
+      {
+        "date": "2027-12-20",
+        "tranche": "W",
+        "signal_date": "2027-12-17"
+      },
+      {
+        "date": "2027-12-27",
+        "tranche": "W",
+        "signal_date": "2027-12-24"
+      },
+      {
+        "date": "2028-01-04",
+        "tranche": "W",
+        "signal_date": "2027-12-30"
+      }
+    ]
+  },
+  "tse_closed_weekdays": [
+    "2026-11-23",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-11",
+    "2027-02-11",
+    "2027-02-23",
+    "2027-03-22",
+    "2027-04-29",
+    "2027-05-03",
+    "2027-05-04",
+    "2027-05-05",
+    "2027-07-19",
+    "2027-08-11",
+    "2027-09-20",
+    "2027-09-23",
+    "2027-10-11",
+    "2027-11-03",
+    "2027-11-23",
+    "2027-12-31",
+    "2028-01-03",
+    "2028-01-10"
+  ],
+  "warnings": [],
+  "notes": [
+    "野村官方 NAV 截至 2026-12-24，12-25 已按 2038.T 东证收盘涨幅衔接"
+  ],
+  "asset_meta": {
+    "2038": {
+      "yf": "2038.T",
+      "raw": "2038",
+      "name": "NEXT NOTES ドバイ原油先物 ダブル・ブル ETN",
+      "short": "原油 2x",
+      "lot": 1,
+      "is_lev": true,
+      "fee": "0.80%",
+      "maturity": "2033-02-07",
+      "index_name": "日経・JPX原油レバレッジ指数"
+    }
+  },
+  "latest_prices": {
+    "2038": {
+      "price": 2707.0,
+      "date": "2026-12-25",
+      "chg_1d": -0.001107,
+      "official_nav": 2713.0,
+      "official_nav_date": "2026-12-24",
+      "nav_premium_pct": -0.001106
+    }
+  },
+  "presets": {
+    "OIL_STD": {
+      "label": "方案 2038-Std · 均衡主推 (50%上限 · 双引擎日检)",
+      "short": "2038-Std 均衡",
+      "mode": "daily",
+      "max_weight": 0.5,
+      "assets": [
+        "2038"
+      ],
+      "is_rebal_today": false,
+      "signal_changed": false,
+      "blockers": [],
+      "next_rebal": {
+        "is_tse_open_today": false,
+        "today_weekday": "周六",
+        "next_rebal_date": "2026-12-28",
+        "next_rebal_weekday": "周一",
+        "next_rebal_label": "每日收盘后巡检（仅信号切换时下单）",
+        "trading_days_until_next": 1
+      },
+      "target_weights": {
+        "2038": 0.0
+      },
+      "prev_target_weights": {
+        "2038": 0.0
+      },
+      "target_cash": 1.0,
+      "tranche_a": {
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2733.5,
+          "sma_slow": 2828.63,
+          "spread_pct": -0.033632,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.126089,
+          "dist_low_pct": 0.053244,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
+          }
+        }
+      },
+      "tranche_b": null,
+      "live_indicators": {
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2733.5,
+          "sma_slow": 2828.63,
+          "spread_pct": -0.033632,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.126089,
+          "dist_low_pct": 0.053244,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
+          }
+        }
+      }
+    },
+    "OIL_AGG": {
+      "label": "方案 2038-Agg · 进攻高波 (70%上限 · 双引擎日检)",
+      "short": "2038-Agg 进攻",
+      "mode": "daily",
+      "max_weight": 0.7,
+      "assets": [
+        "2038"
+      ],
+      "is_rebal_today": false,
+      "signal_changed": false,
+      "blockers": [],
+      "next_rebal": {
+        "is_tse_open_today": false,
+        "today_weekday": "周六",
+        "next_rebal_date": "2026-12-28",
+        "next_rebal_weekday": "周一",
+        "next_rebal_label": "每日收盘后巡检（仅信号切换时下单）",
+        "trading_days_until_next": 1
+      },
+      "target_weights": {
+        "2038": 0.0
+      },
+      "prev_target_weights": {
+        "2038": 0.0
+      },
+      "target_cash": 1.0,
+      "tranche_a": {
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2733.5,
+          "sma_slow": 2828.63,
+          "spread_pct": -0.033632,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.126089,
+          "dist_low_pct": 0.053244,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
+          }
+        }
+      },
+      "tranche_b": null,
+      "live_indicators": {
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2733.5,
+          "sma_slow": 2828.63,
+          "spread_pct": -0.033632,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.126089,
+          "dist_low_pct": 0.053244,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
+          }
+        }
+      }
+    },
+    "OIL_WEEKLY": {
+      "label": "方案 2038-W · 周频极简 (50%上限 · 每周一检)",
+      "short": "2038-W 周频",
+      "mode": "weekly_full",
+      "max_weight": 0.5,
+      "assets": [
+        "2038"
+      ],
+      "is_rebal_today": false,
+      "signal_changed": false,
+      "blockers": [],
+      "next_rebal": {
+        "is_tse_open_today": false,
+        "today_weekday": "周六",
+        "next_rebal_date": "2026-12-28",
+        "next_rebal_weekday": "周一",
+        "next_rebal_label": "周度调仓（每周首个交易日）",
+        "trading_days_until_next": 1
+      },
+      "target_weights": {
+        "2038": 0.0
+      },
+      "prev_target_weights": {
+        "2038": 0.0
+      },
+      "target_cash": 1.0,
+      "tranche_a": {
+        "signal_date": "2026-12-18",
+        "signal_price": 2775.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2725.3,
+          "sma_slow": 2870.27,
+          "spread_pct": -0.050506,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.105127,
+          "dist_low_pct": 0.078508,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.019435,
+            "r63": 0.037771,
+            "r126": 0.255656,
+            "rv20": 0.670669,
+            "rv60": 0.77022
+          }
+        }
+      },
+      "tranche_b": null,
+      "live_indicators": {
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2733.5,
+          "sma_slow": 2828.63,
+          "spread_pct": -0.033632,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.126089,
+          "dist_low_pct": 0.053244,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
+          }
+        }
+      }
+    },
+    "OIL_DUAL": {
+      "label": "方案 2038-DS · 双切片对照 (50%上限 · 每月1/11日)",
+      "short": "2038-DS 双切片",
+      "mode": "dual_slice",
+      "max_weight": 0.5,
+      "assets": [
+        "2038"
+      ],
+      "is_rebal_today": false,
+      "signal_changed": false,
+      "blockers": [],
+      "next_rebal": {
+        "is_tse_open_today": false,
+        "today_weekday": "周六",
+        "next_rebal_date": "2027-01-04",
+        "next_rebal_weekday": "周一",
+        "next_rebal_label": "切片 A（本月/下月第1交易日）",
+        "trading_days_until_next": 4
+      },
+      "target_weights": {
+        "2038": 0.0
+      },
+      "prev_target_weights": {
+        "2038": 0.0
+      },
+      "target_cash": 1.0,
+      "tranche_a": {
+        "signal_date": "2026-11-30",
+        "signal_price": 2887.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2849.1,
+          "sma_slow": 3377.73,
+          "spread_pct": -0.156505,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 4190.0,
+          "low_exit": 2637.0,
+          "dist_high_pct": -0.310979,
+          "dist_low_pct": 0.094805,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.290315,
+            "r63": 0.244397,
+            "r126": 0.118125,
+            "rv20": 1.100629,
+            "rv60": 0.756802
+          }
+        }
+      },
+      "tranche_b": {
+        "signal_date": "2026-12-14",
+        "signal_price": 2576.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2841.1,
+          "sma_slow": 3007.13,
+          "spread_pct": -0.055213,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3198.0,
+          "low_exit": 2660.0,
+          "dist_high_pct": -0.194497,
+          "dist_low_pct": -0.031579,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.149554,
+            "r63": 0.067993,
+            "r126": 0.0,
+            "rv20": 0.64698,
+            "rv60": 0.757773
+          }
+        }
+      },
+      "live_indicators": {
+        "signal_date": "2026-12-25",
+        "signal_price": 2710.0,
+        "weights": {
+          "2038": 0.0
+        },
+        "cash_weight": 1.0,
+        "strength": 0.0,
+        "engine_mac": {
+          "name": "MAC(10/30)",
+          "sma_fast": 2733.5,
+          "sma_slow": 2828.63,
+          "spread_pct": -0.033632,
+          "on": false
+        },
+        "engine_donch": {
+          "name": "Donchian(20/10)",
+          "high_enter": 3101.0,
+          "low_exit": 2573.0,
+          "dist_high_pct": -0.126089,
+          "dist_low_pct": 0.053244,
+          "on": false
+        },
+        "metrics": {
+          "2038": {
+            "r21": -0.043418,
+            "r63": -0.088157,
+            "r126": 0.314894,
+            "rv20": 0.614472,
+            "rv60": 0.775509
+          }
+        }
+      }
+    }
+  }
+}

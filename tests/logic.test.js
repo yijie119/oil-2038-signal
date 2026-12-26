@@ -1,0 +1,194 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const L = require("../docs/logic.js");
+
+const META = { "2038": { lot: 1 } };
+const ASSETS = ["2038"];
+
+test("jpxEtfTick and roundTick respect JPX 1-lot floor (>= 1 JPY)", () => {
+  // lot === 1 issues (like 2038.T) never use 0.1 or 0.5 JPY ticks
+  assert.equal(L.jpxEtfTick(500, 1), 1);
+  assert.equal(L.jpxEtfTick(2707, 1), 1);
+  assert.equal(L.jpxEtfTick(10000, 1), 1);
+  assert.equal(L.jpxEtfTick(10001, 1), 5);
+  assert.equal(L.jpxEtfTick(35000, 1), 10);
+
+  // lot !== 1 allows sub-yen ticks below 3000
+  assert.equal(L.jpxEtfTick(500, 10), 0.1);
+  assert.equal(L.jpxEtfTick(2707, 10), 0.5);
+
+  assert.equal(L.roundTick(2707 * 1.01, "up", 1), 2735);
+  assert.equal(L.roundTick(2707 * 0.995, "down", 1), 2693);
+});
+
+test("planOrders: fresh init build at 50% target", () => {
+  const res = L.planOrders(META, ASSETS, { "2038": 0.5 }, { "2038": 2500 }, { "2038": 0 }, { "2038": 0 }, 1000000, true, 0.01, 0);
+  assert.equal(res.sellOrders.length, 0);
+  assert.equal(res.buyOrders.length, 1);
+  const o = res.buyOrders[0];
+  assert.equal(o.code, "2038");
+  assert.equal(o.limitPx, 2525);
+  assert.equal(o.shares, Math.floor(500000 / 2525));
+  assert.ok(res.projCash >= 499000);
+});
+
+test("planOrders: full exit ignores 8% drift band and estimates 20.315% withholding tax", () => {
+  // Holding ~5% of equity (< 8% band), but target = 0% MUST force full liquidation
+  const res = L.planOrders(
+    META, ASSETS,
+    { "2038": 0.0 },
+    { "2038": 3000 },
+    { "2038": 20 },      // 60,000 JPY (~5.6% of 1,060,000)
+    { "2038": 2000 },    // +20,000 JPY gain -> tax = 4,063 JPY
+    1000000, false, 0.01, 0
+  );
+  assert.equal(res.buyOrders.length, 0);
+  assert.equal(res.sellOrders.length, 1);
+  assert.equal(res.sellOrders[0].shares, 20);
+  assert.ok(Math.abs(res.estTaxWithheld - 20000 * L.TAX_RATE) < 1e-6);
+  assert.equal(res.projPos["2038"], 0);
+});
+
+test("planOrders: losing sale incurs zero withholding tax", () => {
+  const res = L.planOrders(
+    META, ASSETS,
+    { "2038": 0.0 },
+    { "2038": 2000 },
+    { "2038": 100 },
+    { "2038": 3000 },
+    500000, false, 0.01, 0
+  );
+  assert.equal(res.sellOrders[0].shares, 100);
+  assert.equal(res.estTaxWithheld, 0);
+});
+
+test("planOrders: drift < 8% holds steady; drift >= 8% rebalances", () => {
+  // 200 * 2500 = 500,000; cash = 440,000; total = 940,000 -> curW = 53.19%, target = 50% -> |diff| = 3.19% < 8%
+  const hold = L.planOrders(
+    META, ASSETS, { "2038": 0.50 }, { "2038": 2500 }, { "2038": 200 }, { "2038": 2000 }, 440000, false, 0.01, 0
+  );
+  assert.equal(hold.sellOrders.length, 0);
+  assert.equal(hold.buyOrders.length, 0);
+  assert.equal(hold.holdNotes.length, 1);
+
+  // 240 * 2500 = 600,000; cash = 400,000; total = 1,000,000 -> curW = 60%, target = 50% -> diff = -10% <= -8% -> trim!
+  const trim = L.planOrders(
+    META, ASSETS, { "2038": 0.50 }, { "2038": 2500 }, { "2038": 240 }, { "2038": 2000 }, 400000, false, 0.01, 0
+  );
+  assert.equal(trim.sellOrders.length, 1);
+  assert.equal(trim.sellOrders[0].shares, 40);
+});
+
+test("planOrders: flexible deposit deploys idle cash without selling", () => {
+  // Currently 45% in 2038 (within 8% of 50% target), user deposits +200,000 -> triggers buy-only top-up
+  const res = L.planOrders(
+    META, ASSETS, { "2038": 0.50 }, { "2038": 2500 }, { "2038": 180 }, { "2038": 2400 }, 550000, false, 0.01, 200000
+  );
+  assert.equal(res.sellOrders.length, 0);
+  assert.equal(res.buyOrders.length, 1);
+  assert.ok(res.buyOrders[0].shares > 0);
+  assert.match(res.buyOrders[0].reason, /新入金/);
+});
+
+test("planOrders: 5,000 randomized fuzz invariants", () => {
+  // Deterministic PRNG (Mulberry32)
+  let seed = 2038001;
+  const rand = () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const targets = [0, 0.25, 0.35, 0.5, 0.7];
+  const limits = [0, 0.005, 0.01, 0.02];
+
+  for (let i = 0; i < 5000; i++) {
+    const px = Math.floor(200 + rand() * 12000);
+    const pos = rand() < 0.35 ? 0 : Math.floor(1 + rand() * 800);
+    const avg = pos > 0 ? Math.floor(200 + rand() * 12000) : 0;
+    const cash = Math.floor(rand() * 4000000);
+    const tw = targets[Math.floor(rand() * targets.length)];
+    const isInit = pos === 0 && rand() < 0.4;
+    const limitPct = limits[Math.floor(rand() * limits.length)];
+    const deposit = rand() < 0.2 ? Math.floor(rand() * 500000) : 0;
+
+    const res = L.planOrders(
+      META, ASSETS, { "2038": tw }, { "2038": px },
+      { "2038": pos }, { "2038": avg }, cash, isInit, limitPct, deposit
+    );
+
+    // Never buy and sell the same asset simultaneously
+    assert.ok(!(res.sellOrders.length > 0 && res.buyOrders.length > 0));
+    // Never short, never negative cash, always integer lots
+    assert.ok(res.projPos["2038"] >= 0);
+    assert.ok(Number.isInteger(res.projPos["2038"]));
+    assert.ok(res.projCash >= -1e-6);
+    for (const o of res.buyOrders) {
+      assert.ok(Number.isInteger(o.shares) && o.shares > 0);
+      assert.ok(o.lockCost <= res.estCashAfterSell + 1e-6);
+      assert.ok(o.limitPx >= px);
+    }
+    for (const o of res.sellOrders) {
+      assert.ok(Number.isInteger(o.shares) && o.shares > 0 && o.shares <= pos);
+      assert.ok(o.limitPx <= px);
+    }
+  }
+});
+
+test("tradingStatus handles daily, weekly_full, dual_slice, holidays, and stale signals", () => {
+  const baseSignal = {
+    asof_date: "2026-06-15",
+    last_tokyo_date: "2026-06-12",
+    tse_closed_weekdays: ["2026-07-20"],
+    rebal_schedule: {
+      weekly_full: [
+        { date: "2026-06-15", tranche: "W", signal_date: "2026-06-12" },
+        { date: "2026-06-22", tranche: "W", signal_date: "2026-06-19" },
+      ],
+      dual_slice: [
+        { date: "2026-06-01", tranche: "A", signal_date: "2026-05-29" },
+        { date: "2026-06-15", tranche: "B", signal_date: "2026-06-12" },
+        { date: "2026-07-01", tranche: "A", signal_date: "2026-06-30" },
+      ],
+    },
+    presets: {
+      OIL_STD: { mode: "daily", signal_changed: true, blockers: [], tranche_a: { signal_date: "2026-06-12" }, tranche_b: null },
+      OIL_WEEKLY: { mode: "weekly_full", signal_changed: false, blockers: [], tranche_a: { signal_date: "2026-06-12" }, tranche_b: null },
+      OIL_DUAL: { mode: "dual_slice", signal_changed: false, blockers: [], tranche_a: { signal_date: "2026-05-29" }, tranche_b: { signal_date: "2026-06-12" } },
+    },
+  };
+
+  // Monday 2026-06-15 09:30 JST (00:30 UTC)
+  const monMorning = Date.parse("2026-06-15T00:30:00Z");
+  const stDaily = L.tradingStatus(baseSignal, "OIL_STD", monMorning);
+  assert.equal(stDaily.isOpen, true);
+  assert.equal(stDaily.signalReady, true);
+  assert.equal(stDaily.isRebal, true);
+  assert.equal(stDaily.behind, 0);
+
+  const stWeekly = L.tradingStatus(baseSignal, "OIL_WEEKLY", monMorning);
+  assert.equal(stWeekly.isRebal, true);
+  assert.equal(stWeekly.signalReady, true);
+  assert.equal(stWeekly.daysUntilNext, 5);
+
+  const stDual = L.tradingStatus(baseSignal, "OIL_DUAL", monMorning);
+  assert.equal(stDual.isRebal, true);
+  assert.equal(stDual.tranche, "B");
+  assert.equal(stDual.signalReady, true);
+
+  // Tuesday 2026-06-16 09:30 JST with stale signal still from 2026-06-15 -> daily signalReady MUST be false!
+  const tueMorning = Date.parse("2026-06-16T00:30:00Z");
+  const stStale = L.tradingStatus(baseSignal, "OIL_STD", tueMorning);
+  assert.equal(stStale.isOpen, true);
+  assert.equal(stStale.signalReady, false);
+  assert.equal(stStale.isRebal, false);
+  assert.equal(stStale.behind, 1);
+
+  // Holiday Monday 2026-07-20 -> isOpen MUST be false
+  const holiday = Date.parse("2026-07-20T01:00:00Z");
+  const stHol = L.tradingStatus(baseSignal, "OIL_STD", holiday);
+  assert.equal(stHol.isOpen, false);
+  assert.equal(stHol.isRebal, false);
+});

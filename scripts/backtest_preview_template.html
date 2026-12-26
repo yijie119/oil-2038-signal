@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>方案 2038 · 原油 2 倍 ETN 12.6 年交互式净值与持仓回测图</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f1f5f9; --card: #ffffff; --card-on: #f8fafc;
+      --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+      --primary: #b45309; --primary-soft: #fffbeb; --primary-line: #fcd34d;
+      --up: #c81e1e; --down: #047857;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: var(--text); background: var(--page); }
+    main { max-width: 1152px; margin: 0 auto; padding: 24px 20px calc(28px + env(safe-area-inset-bottom)); }
+    h1 { font-size: clamp(20px, 3.5vw, 30px); line-height: 1.25; margin: 0 0 6px; }
+    h2 { font-size: clamp(16px, 2.6vw, 20px); line-height: 1.3; margin: 0; }
+    p { margin: 0; }
+    .muted { color: var(--muted); } .small { font-size: .82rem; } .nw, .meta span { white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; } .up { color: var(--up); } .down { color: var(--down); }
+    .panel { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .head { margin: 14px 0 6px; } .head strong { font-size: .87rem; }
+
+    button, select, input { color: inherit; font: inherit; }
+    button, select, input[type="date"], summary {
+      min-height: 35px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: .85rem;
+    }
+    button, select, summary { cursor: pointer; }
+    button:hover:not(:disabled), summary:hover { border-color: var(--primary); }
+    button:disabled { cursor: default; opacity: .45; }
+    .tab[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-line); font-weight: 700; }
+
+    svg.plot { width: 100%; display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    #chart { height: clamp(270px, 40vh, 400px); margin: 8px 0 4px; }
+    #holdings-chart { height: 190px; margin-top: 2px; }
+    .grid { stroke: var(--line); stroke-width: 1; } .zero { stroke: #94a3b8; stroke-width: 1; }
+    .axis { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .end-label { fill: var(--text); font-size: 11.5px; }
+    .trace { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .hit { fill: transparent; cursor: crosshair; } .cursor { stroke: #475569; stroke-width: 1; }
+    .brush { fill: var(--primary); fill-opacity: .12; stroke: var(--primary); }
+
+    .inspect { flex-wrap: nowrap; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+    .inspect .group { flex: none; flex-wrap: nowrap; }
+    #selected-day { font-size: 1.05rem; margin: 0 6px; } .step { width: 42px; }
+
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cards button { text-align: left; min-width: 0; padding: 9px 11px; border-radius: 12px; }
+    .cards button[aria-pressed="true"] { background: var(--card-on); border-color: #cbd5e1; }
+    .cards button[aria-pressed="false"] { border-style: dashed; }
+    .cards button[aria-pressed="false"] :is(.swatch, .amount) { opacity: .5; }
+    .key { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: .84rem; line-height: 1.3; }
+    .swatch { width: 20px; height: 8px; flex: none; }
+    .amounts { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+    .amount { font-size: 1.05rem; font-weight: 750; }
+    .pill { font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: .75rem; color: var(--muted); }
+
+    .section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 10px 0 4px; padding: 0; list-style: none; }
+    .legend li { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+    .legend strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .box { display: inline-block; width: 11px; height: 11px; flex: none; border-radius: 3px; }
+
+    .scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; }
+    h3 { margin: 14px 0 2px; font-size: .92rem; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); font-size: .84rem; white-space: nowrap; }
+    thead th { color: var(--muted); font-size: .78rem; font-weight: 600; }
+    :is(th, td):first-child { text-align: left; padding-left: 0; position: sticky; left: 0; background: var(--card); }
+    :is(th, td):last-child { padding-right: 0; }
+    tbody th { font-weight: 650; } tr.total :is(th, td) { font-weight: 750; border-bottom: 0; }
+    tr.idle td { opacity: .55; }
+    .source { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); }
+    details { margin-top: 14px; } summary { width: max-content; }
+    .range-fields { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: .85rem; }
+    #range-error { color: var(--up); }
+    .notes { margin: 14px 0 0; padding-left: 1.2em; font-size: .82rem; color: var(--muted); }
+    .notes li { margin-bottom: 4px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    @media (max-width: 780px) {
+      main { padding: 14px 10px calc(20px + env(safe-area-inset-bottom)); }
+      .panel { padding: 12px; }
+      #chart { height: clamp(235px, 36vh, 300px); }
+      #holdings-chart { height: 155px; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards button { padding: 8px 9px; } .amount { font-size: .98rem; }
+      .tab { padding-inline: 8px; font-size: .81rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>方案 2038 · 原油 2 倍 ETN <span id="years"></span> 年净值与持仓回测图</h1>
+    <p class="meta muted small"><span id="period"></span> · <span>起始 100 万円</span> · <span id="day-count"></span> · <span>100% 真实野村官方 NAV · 严格 T-1 信号</span></p>
+  </header>
+
+  <section class="panel" aria-label="净值曲线与持仓">
+    <div class="row">
+      <div class="group" id="presets" role="group" aria-label="时间范围"></div>
+      <div class="group">
+        <div class="group" role="group" aria-label="显示口径">
+          <button type="button" class="tab" data-metric="equity" aria-pressed="true">账户金额</button>
+          <button type="button" class="tab" data-metric="return" aria-pressed="false">区间收益率</button>
+        </div>
+        <label class="small muted nw">纵轴 <select id="scale"><option value="log">对数</option><option value="linear">线性</option></select></label>
+      </div>
+    </div>
+
+    <svg class="plot" id="chart" tabindex="0" role="group" aria-label="净值曲线">
+      <g id="grid" aria-hidden="true"></g>
+      <g id="traces" aria-hidden="true"></g>
+      <g id="end-labels" aria-hidden="true"></g>
+      <line class="cursor" id="cursor" aria-hidden="true"></line>
+      <g id="markers" aria-hidden="true"></g>
+      <rect class="brush" id="brush" visibility="hidden"></rect>
+      <rect class="hit" id="hit"></rect>
+    </svg>
+
+    <div class="row inspect">
+      <span><span class="muted small">查看日期</span><strong class="num" id="selected-day"></strong><span class="muted small nw" id="selected-span"></span></span>
+      <span class="group">
+        <button type="button" class="step" id="prev" aria-label="上一个交易日">←</button>
+        <button type="button" class="step" id="next" aria-label="下一个交易日">→</button>
+      </span>
+    </div>
+
+    <div class="row head">
+      <strong>方案与基准对照（点击卡片显示 / 隐藏曲线）</strong>
+      <span class="muted small">红涨绿跌 · 收益按区间起点投入 100 万円折算</span>
+    </div>
+    <div class="cards" id="cards-main" role="group" aria-label="曲线开关"></div>
+    <p class="sr" id="status" role="status"></p>
+
+    <section class="section" aria-labelledby="holdings-heading">
+      <div class="row">
+        <h2 id="holdings-heading"></h2>
+        <div class="group" id="modes" role="group" aria-label="切换持仓方案"></div>
+      </div>
+      <ul class="legend" id="legend" aria-label="持仓比例"></ul>
+      <svg class="plot" id="holdings-chart" tabindex="0" role="group" aria-label="2038 与现金仓位演变图">
+        <g id="areas" aria-hidden="true"></g>
+        <g id="holdings-axis" aria-hidden="true"></g>
+        <line class="cursor" id="holdings-cursor" aria-hidden="true"></line>
+        <rect class="brush" id="holdings-brush" visibility="hidden"></rect>
+        <rect class="hit" id="holdings-hit"></rect>
+      </svg>
+
+      <h3 id="holdings-title"><span id="holdings-date" class="num"></span> 收盘持仓（当天有调仓时为调仓后）</h3>
+      <div class="scroll">
+        <table aria-labelledby="holdings-title">
+          <thead><tr>
+            <th scope="col">资产</th><th scope="col">持仓比例</th><th scope="col">市值</th><th scope="col">估算口数</th><th scope="col">较前一交易日</th><th scope="col">区间涨幅</th>
+          </tr></thead>
+          <tbody id="holdings-table"></tbody>
+        </table>
+      </div>
+
+      <h3 id="attrib-title">当前区间的盈亏来源</h3>
+      <p class="muted small num" id="attrib-span"></p>
+      <div class="scroll">
+        <table aria-labelledby="attrib-title">
+          <thead><tr>
+            <th scope="col">来源</th><th scope="col">盈亏</th><th scope="col">占净收益</th><th scope="col">持有期间涨幅</th><th scope="col">买入持有涨幅</th><th scope="col">持仓天数</th><th scope="col">平均仓位</th>
+          </tr></thead>
+          <tbody id="attrib-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details>
+      <summary>自选日期区间</summary>
+      <form class="range-fields" id="range-form">
+        <label>开始 <input id="start" type="date" required></label>
+        <label>结束 <input id="end" type="date" required></label>
+        <button type="submit">应用</button>
+        <span id="range-error" role="alert"></span>
+      </form>
+    </details>
+    <p class="muted small" style="margin-top:12px;">当前区间 <span class="num" id="window-label"></span></p>
+    <p class="muted small">在图上滑动或点按查看某一天，两张图和所有卡片同步联动；鼠标横向拖曳可放大区间；键盘 ← → 逐日移动。</p>
+  </section>
+
+  <section class="panel" aria-labelledby="final-heading">
+    <h2 id="final-heading">全程税后结算对照：最后一天全部卖出并扣税</h2>
+    <p class="muted small" style="margin-top:4px;">所有策略与基准均按日本特定口座（源泉徴収あり 20.315%）、单边 0.10% 摩擦成本计算，期末统一清仓结算。</p>
+    <div class="scroll">
+      <table aria-labelledby="final-heading">
+        <thead><tr><th scope="col">方案 / 基准</th><th scope="col">税后年化</th><th scope="col">最大回撤</th><th scope="col">100 万円变成</th><th scope="col">交易笔数/年</th><th scope="col">税制</th></tr></thead>
+        <tbody id="final-table"></tbody>
+      </table>
+    </div>
+    <ul class="notes">
+      <li>主回测使用野村证券官方 2038 日次偿还价额（2013-04-19 起，100% 真实，已扣除 0.80%/年管理费与真实期货展期损耗），经 252 日预热后自 2014-06-02 起算。</li>
+      <li>严格因果：第 T 日信号只使用 ≤ T-1 收盘价，按 T 日收盘成交（等效完整 1 日滞后），零未来数据泄露。</li>
+      <li>现金不计息（0%）；2038 无分配金；红队延迟、滑点、东证盘口实盘（2025–2026）与 2002–2013 合成验证见仓库 research/RESULTS.md。</li>
+    </ul>
+  </section>
+</main>
+
+<script type="application/json" id="data">__DATA_JSON__</script>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const { dates, curves, holdings, etf, final } = JSON.parse($("data").textContent);
+  const times = dates.map((d) => Date.parse(d));
+  const last = dates.length - 1;
+  const CAPITAL = 1e6, DAY = 86400000, YEAR = 365.25 * DAY;
+
+  const SERIES = [
+    { key: "OIL_STD",    name: "2038-Std · 均衡主推 (50%)", short: "Std 50%",  color: "#d97706", width: 2.5, on: true },
+    { key: "OIL_AGG",    name: "2038-Agg · 进攻高波 (70%)", short: "Agg 70%",  color: "#dc2626", width: 2.0, on: true },
+    { key: "OIL_WEEKLY", name: "2038-W · 周频极简 (50%)",   short: "周频 50%", color: "#2563eb", width: 1.9, dash: "6 4", on: true },
+    { key: "OIL_DUAL",   name: "2038-DS · 双切片 (1/11日)", short: "双切片",    color: "#059669", width: 1.9, dash: "3 3", on: true },
+    { key: "BM_OLD",     name: "对照：原版 3/6/12M 双切片", short: "原3/6/12", color: "#7c3aed", width: 1.5, dash: "2 4" },
+    { key: "BH100",      name: "基准：买入持有 100% 2038",  short: "买入持有",  color: "#64748b", width: 1.6, on: true },
+  ];
+  const MODES = [
+    { key: "OIL_STD",    tab: "Std 均衡(50%)",  title: "方案 2038-Std（均衡主推 · 50%上限 · 双引擎日检）" },
+    { key: "OIL_AGG",    tab: "Agg 进攻(70%)",  title: "方案 2038-Agg（进攻高波 · 70%上限 · 双引擎日检）" },
+    { key: "OIL_WEEKLY", tab: "W 周频(50%)",    title: "方案 2038-W（周频极简 · 50%上限 · 每周一检）" },
+    { key: "OIL_DUAL",   tab: "DS 双切片(1/11)", title: "方案 2038-DS（双切片对照 · 50%上限 · 每月1/11日）" },
+  ];
+  const SLOTS = [
+    { id: "oil",  color: "#d97706", code: "2038", name: "2038.T 原油 2x ETN" },
+    { id: "cash", color: "#cbd5e1", code: null,   name: "日元现金防线" },
+  ];
+  const PRESETS = [
+    { name: "全程 12.6 年", from: dates[0], to: dates[last] },
+    { name: "设计期 2014–20", from: dates[0], to: "2020-12-31" },
+    { name: "样本外 2021–26", from: "2021-01-01", to: dates[last] },
+    { name: "2014–16 油崩", from: "2014-06-02", to: "2016-02-29" },
+    { name: "2020 负油价", from: "2020-01-01", to: "2020-12-31" },
+    { name: "2021–22 俄乌牛", from: "2020-11-01", to: "2022-06-30" },
+    { name: "2025–26 实盘段", from: "2025-01-01", to: dates[last] },
+  ];
+
+  const wanted = location.hash.slice(1);
+  let mode = MODES.find((m) => wanted && m.key === wanted) || MODES[0];
+  let metric = "equity", first = 0, end = last, selected = last;
+  const shown = new Set(SERIES.filter((s) => s.on).map((s) => s.key));
+  shown.add(mode.key);
+  let plot, hplot;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const fixed = (v, d) => Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const sign = (v, d) => (Number(Math.abs(v).toFixed(d)) === 0 ? "" : v > 0 ? "+" : "−");
+  const pct = (v, d = 1) => `${sign(v * 100, d)}${fixed(v * 100, d)}%`;
+  const share = (v) => `${v < 0 ? sign(v * 100, 1) : ""}${fixed(v * 100, 1)}%`;
+  const man = (v, d = Math.abs(v) >= 1e7 ? 0 : 1) => `${fixed(v / 1e4, d)}万円`;
+  const manSigned = (v) => `${sign(v / 1e4, 1)}${man(v)}`;
+  const tone = (v) => (v > 0.0005 ? "up" : v < -0.0005 ? "down" : "");
+  function set(el, props) { for (const [k, v] of Object.entries(props)) if (v !== undefined) el.setAttribute(k, v); return el; }
+  const svg = (tag, props, text) => { const el = set(document.createElementNS("http://www.w3.org/2000/svg", tag), props); if (text !== undefined) el.textContent = text; return el; };
+  const html = (tag, cls, ...kids) => { const el = document.createElement(tag); if (cls) el.className = cls; el.append(...kids); return el; };
+  const write = (el, text, cls) => { el.textContent = text; if (cls !== undefined) el.className = cls; };
+  const strokeOf = (s) => ({ stroke: s.color, "stroke-width": s.width, "stroke-dasharray": s.dash });
+
+  function lowerBound(list, v) { let lo = 0, hi = list.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid] < v) lo = mid + 1; else hi = mid; } return lo; }
+  function nearestDay(t) { const r = clamp(lowerBound(times, t), first, end), l = Math.max(first, r - 1); return t - times[l] < times[r] - t ? l : r; }
+
+  const held = (slot, i, m = mode) => slot.id === "cash" ? Math.max(0, curves[m.key][i] - holdings[m.key].oil[i]) : holdings[m.key].oil[i];
+  const plotted = (key, i) => (metric === "return" ? (curves[key][i] / curves[key][first] - 1) * 100 : curves[key][i]);
+  const units = (value, i) => value / ((curves["BH100"][i] / curves["BH100"][last]) * etf.price);
+
+  function stats(arr) {
+    let peak = -Infinity, dd = 0;
+    for (let i = first; i <= end; i++) { peak = Math.max(peak, arr[i]); dd = Math.min(dd, arr[i] / peak - 1); }
+    const growth = arr[end] / arr[first], years = (times[end] - times[first]) / YEAR;
+    return { ret: growth - 1, cagr: years >= 0.95 ? growth ** (1 / years) - 1 : null, dd };
+  }
+
+  function valueTicks(low, high, log, pixels) {
+    const min = log ? Math.exp(low) : low, max = log ? Math.exp(high) : high;
+    if (log) {
+      const out = []; let prev = -Infinity;
+      for (let p = Math.floor(Math.log10(min)); p <= Math.ceil(Math.log10(max)); p++) {
+        for (const k of [1, 2, 5]) {
+          const v = k * 10 ** p, pos = (pixels * (Math.log(v) - low)) / (high - low);
+          if (pos >= 2 && pos <= pixels - 2 && pos - prev >= 28) { out.push(v); prev = pos; }
+        }
+      }
+      if (out.length >= 3) return out;
+    }
+    const gap = Math.max((max - min) / Math.max(2, Math.floor(pixels / 44)), 1e-6);
+    const mag = 10 ** Math.floor(Math.log10(gap));
+    const step = [1, 2, 2.5, 5, 10].find((k) => k * mag >= gap) * mag;
+    const out = []; for (let i = Math.ceil(min / step); i * step <= max; i++) out.push(i * step);
+    return out;
+  }
+
+  function dateTicks(t0, t1, width) {
+    const span = t1 - t0;
+    if (span > 2.5 * YEAR) {
+      const step = [1, 2, 3, 5].find((y) => y >= span / YEAR / Math.max(1, width / 55)) || 5;
+      const out = [];
+      for (let y = Math.ceil(new Date(t0).getUTCFullYear() / step) * step; Date.UTC(y, 0) <= t1; y += step)
+        if (Date.UTC(y, 0) >= t0) out.push({ time: Date.UTC(y, 0), label: String(y), anchor: "middle" });
+      return out;
+    }
+    const n = Math.min(end - first, Math.max(1, Math.floor(width / 125)));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const day = nearestDay(t0 + (span * i) / Math.max(1, n));
+      return { time: times[day], label: dates[day], anchor: i === 0 ? "start" : i === n ? "end" : "middle" };
+    });
+  }
+
+  function samples(key, width) {
+    const size = Math.max(1, Math.ceil((end - first + 1) / Math.max(200, width)));
+    if (size === 1) return Array.from({ length: end - first + 1 }, (_, i) => first + i);
+    const arr = curves[key], out = [first];
+    for (let s = first; s <= end; s += size) {
+      let lo = s, hi = s;
+      for (let i = s; i < Math.min(s + size, end + 1); i++) { if (arr[i] < arr[lo]) lo = i; if (arr[i] > arr[hi]) hi = i; }
+      out.push(...(lo === hi ? [lo] : lo < hi ? [lo, hi] : [hi, lo]));
+    }
+    out.push(end); return out;
+  }
+
+  function drawChart() {
+    const el = $("chart"), width = el.clientWidth, height = el.clientHeight;
+    if (!width || !height) return false;
+    const labelled = width >= 640, left = 52, right = width - (labelled ? 78 : 10), top = 24, bottom = height - 28;
+    const isReturn = metric === "return", log = !isReturn && $("scale").value === "log";
+    $("scale").disabled = isReturn;
+    const f = log ? Math.log : (v) => v;
+    let min = isReturn ? 0 : Infinity, max = isReturn ? 0 : -Infinity;
+    for (const k of shown) for (let i = first; i <= end; i++) { const v = plotted(k, i); if (v < min) min = v; if (v > max) max = v; }
+    const pad = Math.max((f(max) - f(min)) * 0.06, log ? 0.01 : isReturn ? 1 : 2000);
+    const low = f(min) - pad, high = f(max) + pad;
+    const t0 = times[first] - (first === end ? DAY : 0), t1 = times[end] + (first === end ? DAY : 0);
+    const x = (t) => left + ((t - t0) * (right - left)) / (t1 - t0);
+    const y = (v) => bottom - ((f(v) - low) * (bottom - top)) / (high - low);
+    const time = (px) => t0 + ((px - left) * (t1 - t0)) / (right - left);
+    plot = { left, right, top, bottom, x, y, time, t0, t1 };
+    set(el, { viewBox: `0 0 ${width} ${height}` });
+    set($("hit"), { x: left, y: top, width: right - left, height: bottom - top });
+
+    const grid = [svg("text", { x: 0, y: 13, class: "axis" }, isReturn ? "区间收益率（%）" : "万円")];
+    for (const v of valueTicks(low, high, log, bottom - top)) {
+      grid.push(svg("line", { x1: left, x2: right, y1: y(v), y2: y(v), class: isReturn && Math.abs(v) < 1e-9 ? "zero" : "grid" }));
+      const txt = isReturn ? `${sign(v, 1)}${Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 1 })}%` : (v / 1e4).toLocaleString("en-US", { maximumFractionDigits: 1 });
+      grid.push(svg("text", { x: left - 7, y: y(v) + 4, "text-anchor": "end", class: "axis" }, txt));
+    }
+    for (const tk of dateTicks(t0, t1, right - left)) grid.push(svg("text", { x: x(tk.time), y: bottom + 19, "text-anchor": tk.anchor, class: "axis" }, tk.label));
+    $("grid").replaceChildren(...grid);
+
+    const labels = [];
+    for (const s of SERIES) {
+      const visible = shown.has(s.key);
+      s.path.style.display = s.marker.style.display = visible ? "" : "none";
+      if (!visible) continue;
+      s.path.setAttribute("d", `M${samples(s.key, right - left).map((i) => `${x(times[i]).toFixed(1)},${y(plotted(s.key, i)).toFixed(1)}`).join("L")}`);
+      labels.push({ s, y: y(plotted(s.key, end)) });
+    }
+    labels.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + 14);
+    for (let i = labels.length - 1, mx = bottom; i >= 0; i--, mx -= 14) labels[i].y = Math.min(labels[i].y, mx);
+    $("end-labels").replaceChildren(...(labelled ? labels : []).flatMap(({ s, y: ly }) => [
+      svg("line", { x1: right + 8, x2: right + 18, y1: ly, y2: ly, ...strokeOf(s) }),
+      svg("text", { x: right + 22, y: ly + 4, class: "end-label" }, s.short),
+    ]));
+    return true;
+  }
+
+  function drawHoldings() {
+    const el = $("holdings-chart"), width = el.clientWidth, height = el.clientHeight;
+    const { left, right, x, time, t0, t1 } = plot;
+    const top = 6, bottom = height - 24, y = (v) => bottom - v * (bottom - top);
+    hplot = { left, right, top, bottom, time };
+    set(el, { viewBox: `0 0 ${width} ${height}` });
+    set($("holdings-hit"), { x: left, y: top, width: right - left, height: bottom - top });
+
+    const step = Math.max(1, Math.floor((end - first) / Math.max(400, width)));
+    const days = []; for (let i = first; i < end; i += step) days.push(i); days.push(end);
+    const xs = days.map((i) => x(times[i]).toFixed(1));
+    let below = days.map(() => 0);
+    for (const s of SLOTS) {
+      const above = days.map((i, k) => (s.id === "cash" ? 1 : Math.min(1, below[k] + held(s, i) / curves[mode.key][i])));
+      const line = (v) => v.map((f, k) => `${xs[k]},${y(f).toFixed(1)}`);
+      s.area.setAttribute("d", `M${line(above).join("L")}L${line(below).reverse().join("L")}Z`);
+      below = above;
+    }
+    const axis = [];
+    for (const v of [0, 0.5, 1]) {
+      axis.push(svg("line", { x1: left, x2: right, y1: y(v), y2: y(v), stroke: "#fff", "stroke-opacity": 0.6 }));
+      axis.push(svg("text", { x: left - 7, y: Math.max(12, y(v) + 4), "text-anchor": "end", class: "axis" }, `${v * 100}%`));
+    }
+    for (const tk of dateTicks(t0, t1, right - left)) axis.push(svg("text", { x: x(tk.time), y: bottom + 18, "text-anchor": tk.anchor, class: "axis" }, tk.label));
+    $("holdings-axis").replaceChildren(...axis);
+  }
+
+  function renderAttribution() {
+    const total = curves[mode.key], k = CAPITAL / total[first], profit = (total[end] - total[first]) * k;
+    const px = curves["BH100"], s = SLOTS[0];
+    let pnl = 0, days = 0, growth = 1, weight = 0;
+    for (let i = first; i <= end; i++) {
+      weight += held(s, i) / total[i];
+      if (i === first) continue;
+      const before = held(s, i - 1), r = px[i] / px[i - 1] - 1;
+      pnl += before * r * k;
+      if (before / total[i - 1] > 0.01) { days++; growth *= 1 + r; }
+    }
+    const drag = profit - pnl, span = Math.max(1, end - first);
+    const part = (v) => (profit > 1000 ? share(v / profit) : "—");
+    const line = (name, cells, cls) => {
+      const tr = html("tr", cls, set(html("th", "", ...name), { scope: "row" }));
+      for (const [text, c = ""] of cells) tr.append(html("td", c, text));
+      return tr;
+    };
+    const box = (col) => { const el = html("span", "box"); el.style.cssText = `background:${col};margin-right:6px;vertical-align:-1px;`; return el; };
+    $("attrib-table").replaceChildren(
+      line([box(s.color), s.name], [[manSigned(pnl), tone(pnl)], [part(pnl)], days ? [pct(growth - 1), tone(growth - 1)] : ["未持有"], [pct(px[end] / px[first] - 1), tone(px[end] / px[first] - 1)], [`${days.toLocaleString("en-US")} 天（${Math.round((days / span) * 100)}%）`], [share(weight / (end - first + 1))]]),
+      line([box("transparent"), "交易滑点与 20.315% 预扣税"], [[manSigned(drag), tone(drag)], [part(drag)], ["—"], ["—"], ["—"], ["—"]]),
+      line(["合计（税后净收益）"], [[manSigned(profit), tone(profit)], [profit > 1000 ? "100%" : "—"], [pct(profit / CAPITAL), tone(profit)], ["—"], [`${span.toLocaleString("en-US")} 天`], ["—"]], "total"),
+    );
+    $("attrib-span").textContent = `${dates[first]} → ${dates[end]}，起点投入 100 万円`;
+  }
+
+  function selectDay(i, announce) {
+    selected = clamp(i, first, end);
+    const day = dates[selected], x = plot.x(times[selected]);
+    $("selected-day").textContent = day;
+    $("selected-span").textContent = selected === first ? "（区间起点）" : `（自 ${dates[first]} 起）`;
+    $("prev").disabled = selected === first; $("next").disabled = selected === end;
+    set($("cursor"), { x1: x, x2: x, y1: plot.top, y2: plot.bottom });
+    set($("holdings-cursor"), { x1: x, x2: x, y1: hplot.top, y2: hplot.bottom });
+    for (const s of SERIES) {
+      const arr = curves[s.key], ret = arr[selected] / arr[first] - 1;
+      if (metric === "return") { write(s.amount, pct(ret), `amount ${tone(ret)}`); write(s.pill, manSigned(CAPITAL * ret), `pill ${tone(ret)}`); }
+      else { write(s.amount, man(arr[selected]), "amount"); write(s.pill, pct(ret), `pill ${tone(ret)}`); }
+      if (shown.has(s.key)) set(s.marker, { cx: x, cy: plot.y(plotted(s.key, selected)) });
+    }
+    $("holdings-date").textContent = day;
+    for (const s of SLOTS) {
+      const v = held(s, selected), w = v / curves[mode.key][selected];
+      s.readout.textContent = share(w);
+      write(s.cells.weight, share(w));
+      write(s.cells.value, `${Math.round(v).toLocaleString("en-US")}円`);
+      s.row.className = w < 0.0005 ? "idle" : "";
+      if (!s.code) continue;
+      const px = curves["BH100"], d = selected ? px[selected] / px[selected - 1] - 1 : 0, r = px[selected] / px[first] - 1;
+      write(s.cells.units, w < 0.0005 ? "0 口" : `${Math.round(units(v, selected)).toLocaleString("en-US")} 口`);
+      write(s.cells.day, pct(d, 2), tone(d));
+      write(s.cells.span, pct(r), tone(r));
+    }
+    if (announce) $("status").textContent = day;
+  }
+
+  function draw() {
+    if (!drawChart()) return;
+    for (const s of SERIES) {
+      const st = stats(curves[s.key]);
+      s.stat.replaceChildren(...[st.cagr === null ? null : `年化 ${pct(st.cagr)}`, `最大回撤 ${pct(st.dd)}`].filter(Boolean).map((t) => html("span", "nw", t)));
+      s.btn.setAttribute("aria-pressed", shown.has(s.key));
+    }
+    for (const m of MODES) m.btn.setAttribute("aria-pressed", m === mode);
+    $("holdings-heading").textContent = mode.title;
+    drawHoldings(); renderAttribution(); selectDay(selected);
+  }
+
+  function setRange(a, b, preset) {
+    first = a; end = selected = b; $("start").value = dates[a]; $("end").value = dates[b];
+    for (const p of PRESETS) p.btn.setAttribute("aria-pressed", p === preset);
+    $("range-error").textContent = "";
+    $("window-label").textContent = `${dates[a]} 至 ${dates[b]}，${(b - a + 1).toLocaleString("en-US")} 个交易日`;
+    draw();
+  }
+  function useDates(from, to, preset) {
+    const a = lowerBound(dates, from), at = lowerBound(dates, to), b = dates[at] === to ? at : at - 1;
+    if (a > b) { $("range-error").textContent = from > to ? "结束日期不能早于开始日期。" : "这段时间没有交易日。"; return; }
+    setRange(a, b, preset);
+  }
+
+  for (const s of SERIES) {
+    s.path = svg("path", { class: "trace", ...strokeOf(s) });
+    s.marker = svg("circle", { r: 4, fill: s.color, stroke: "#fff", "stroke-width": 1.5 });
+    const line = svg("svg", { class: "swatch", viewBox: "0 0 20 8", "aria-hidden": "true" });
+    line.append(svg("line", { x1: 0, x2: 20, y1: 4, y2: 4, ...strokeOf(s) }));
+    s.amount = html("span", "amount"); s.pill = html("span", "pill"); s.stat = html("span", "stat");
+    s.btn = html("button", "", html("span", "key", line, s.name), html("span", "amounts", s.amount, s.pill), s.stat);
+    s.btn.type = "button";
+    s.btn.addEventListener("click", () => { if (shown.has(s.key)) { if (shown.size === 1) return; shown.delete(s.key); } else shown.add(s.key); draw(); });
+    $("cards-main").append(s.btn); $("markers").append(s.marker);
+  }
+  $("traces").append(...[...SERIES].reverse().map((s) => s.path));
+
+  for (const s of SLOTS) {
+    const box = html("span", "box"); box.style.cssText = `background:${s.color};margin-right:6px;vertical-align:-1px;`;
+    s.readout = html("strong");
+    $("legend").append(html("li", "", box, html("span", "", s.name), s.readout));
+    s.area = svg("path", { fill: s.color }); $("areas").append(s.area);
+    s.source = html("span", "source", s.id === "cash" ? "不计息 (0%)" : "野村官方日次 NAV");
+    s.cells = Object.fromEntries(["weight", "value", "units", "day", "span"].map((k) => [k, html("td", "", "—")]));
+    s.row = html("tr", "", set(html("th", "", html("span", "", s.name), s.source), { scope: "row" }), ...Object.values(s.cells));
+    $("holdings-table").append(s.row);
+  }
+
+  const addTab = (parent, text, onClick) => { const btn = html("button", "tab", text); btn.type = "button"; btn.addEventListener("click", onClick); $(parent).append(btn); return btn; };
+  for (const p of PRESETS) p.btn = addTab("presets", p.name, () => useDates(p.from, p.to, p));
+  for (const m of MODES) m.btn = addTab("modes", m.tab, () => { mode = m; shown.add(m.key); draw(); });
+
+  for (const r of final) {
+    const s = SERIES.find((q) => q.key === r.key);
+    const tr = html("tr", "", set(html("th", "", s.name), { scope: "row" }));
+    for (const text of [pct(r.cagr), pct(r.maxdd), man(r.value, 1), r.trades === null ? "—" : r.trades.toFixed(1), "特定口座 20.315%"]) tr.append(html("td", "", text));
+    $("final-table").append(tr);
+  }
+  $("years").textContent = ((times[last] - times[0]) / YEAR).toFixed(1);
+  $("period").textContent = `${dates[0]} 至 ${dates[last]}`;
+  $("day-count").textContent = `${dates.length.toLocaleString("en-US")} 个东京交易日`;
+
+  const metricBtns = [...document.querySelectorAll("[data-metric]")];
+  metricBtns.forEach((btn) => btn.addEventListener("click", () => { metric = btn.dataset.metric; metricBtns.forEach((b) => b.setAttribute("aria-pressed", b === btn)); draw(); }));
+  $("scale").addEventListener("change", draw);
+  $("prev").addEventListener("click", () => selectDay(selected - 1, true));
+  $("next").addEventListener("click", () => selectDay(selected + 1, true));
+  for (const id of ["start", "end"]) set($(id), { min: dates[0], max: dates[last] });
+  $("range-form").addEventListener("submit", (e) => { e.preventDefault(); useDates($("start").value, $("end").value); });
+
+  function bindPointer(el, surface, brush, area) {
+    let drag = null;
+    const at = (e) => clamp(e.clientX - el.getBoundingClientRect().left, area().left, area().right);
+    const stop = () => { drag = null; brush.setAttribute("visibility", "hidden"); };
+    el.addEventListener("keydown", (e) => { const i = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: first, End: end }[e.key]; if (i === undefined) return; e.preventDefault(); selectDay(i, true); });
+    surface.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) { drag = at(e); surface.setPointerCapture(e.pointerId); } else if (e.pointerType !== "mouse") selectDay(nearestDay(area().time(at(e)))); });
+    surface.addEventListener("pointermove", (e) => { const x = at(e); if (drag === null) return selectDay(nearestDay(area().time(x))); set(brush, { x: Math.min(drag, x), y: area().top, width: Math.abs(x - drag), height: area().bottom - area().top, visibility: "visible" }); });
+    surface.addEventListener("pointerup", (e) => { const x = at(e), i = nearestDay(area().time(x)), from = drag; stop(); if (from !== null && Math.abs(x - from) > 12) { const j = nearestDay(area().time(from)); if (j !== i) return setRange(Math.min(i, j), Math.max(i, j)); } selectDay(i, true); });
+    surface.addEventListener("pointercancel", stop);
+  }
+  bindPointer($("chart"), $("hit"), $("brush"), () => plot);
+  bindPointer($("holdings-chart"), $("holdings-hit"), $("holdings-brush"), () => hplot);
+  setRange(0, last, PRESETS[0]);
+  new ResizeObserver(draw).observe($("chart"));
+})();
+</script>
+</body>
+</html>

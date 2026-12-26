@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+research/data/
+research/study_results.csv
+research/cta_study.csv
+*.egg-info/
+.DS_Store

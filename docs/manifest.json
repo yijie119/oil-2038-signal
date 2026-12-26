@@ -1,0 +1,18 @@
+{
+  "name": "方案 2038 · 原油 2 倍做多实盘助手",
+  "short_name": "2038原油助手",
+  "description": "100万円特定口座 NEXT NOTES 原油2倍(2038.T) 趋势择时与仓位控制实盘下单计算器",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
