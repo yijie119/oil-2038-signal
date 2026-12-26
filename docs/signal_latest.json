@@ -1,7 +1,7 @@
 {
-  "schema_version": 3,
-  "strategy_version": "V3_WAVE35_3PH",
-  "generated_at_jst": "2026-12-26 23:13 JST",
+  "schema_version": 4,
+  "strategy_version": "V4_WAVE35_VOLCLX",
+  "generated_at_jst": "2026-12-26 23:58 JST",
   "asof_date": "2026-12-26",
   "data_source": "nomura_nav+yahoo_live",
   "last_tokyo_date": "2026-12-25",
@@ -880,7 +880,7 @@
   },
   "presets": {
     "OIL_STD": {
-      "label": "方案 2038-Std · V3 均衡主推 (50%硬顶 · 三阶段大3/5浪)",
+      "label": "方案 2038-Std · V4 均衡主推 (50%硬顶 · 波动自适应大3/5浪)",
       "short": "2038-Std 均衡",
       "mode": "daily",
       "max_weight": 0.5,
@@ -957,6 +957,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false
@@ -1031,6 +1035,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false
@@ -1055,7 +1063,7 @@
       }
     },
     "OIL_AGG": {
-      "label": "方案 2038-Agg · V3 进攻卫星 (70%硬顶 · 三阶段大3/5浪)",
+      "label": "方案 2038-Agg · V4 进攻卫星 (70%硬顶 · 波动自适应大3/5浪)",
       "short": "2038-Agg 进攻",
       "mode": "daily",
       "max_weight": 0.7,
@@ -1132,6 +1140,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false
@@ -1206,6 +1218,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false
@@ -1230,7 +1246,7 @@
       }
     },
     "OIL_WEEKLY": {
-      "label": "方案 2038-W · V3 周频极简 (50%硬顶 · 每周一检)",
+      "label": "方案 2038-W · V4 周频极简 (50%硬顶 · 每周一检)",
       "short": "2038-W 周频",
       "mode": "weekly_full",
       "max_weight": 0.5,
@@ -1307,6 +1323,10 @@
           "sma60": 3214.77,
           "ratio_to_sma60": 0.8632,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7702,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4339.94,
           "active": false
@@ -1381,6 +1401,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false
@@ -1405,7 +1429,7 @@
       }
     },
     "OIL_SNIPER": {
-      "label": "方案 2038-Sniper · V3 严选狙击 (60%硬顶 · 双门控交集)",
+      "label": "方案 2038-Sniper · V4 严选狙击 (60%硬顶 · 双门控交集)",
       "short": "2038-Sniper 狙击",
       "mode": "daily",
       "max_weight": 0.6,
@@ -1482,6 +1506,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false
@@ -1556,6 +1584,10 @@
           "sma60": 3200.38,
           "ratio_to_sma60": 0.8468,
           "threshold": 1.35,
+          "eff_threshold": 1.35,
+          "cap_threshold": 1.35,
+          "rv60": 0.7755,
+          "z_mult": 0.65,
           "trim_scale": 0.5,
           "trigger_px": 4320.52,
           "active": false

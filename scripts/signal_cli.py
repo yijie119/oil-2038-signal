@@ -50,7 +50,7 @@ def round_tick(price: float, direction: str = "up") -> int:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="方案 2038 V3（三阶段周期大3/大5浪）日本特定口座实盘信号与下单清单 CLI")
+    ap = argparse.ArgumentParser(description="方案 2038 V4（波动自适应三阶段大3/大5浪）日本特定口座实盘信号与下单清单 CLI")
     ap.add_argument("--preset", choices=list(u.PRESET_SPECS), default="OIL_STD", help="策略版本（默认 OIL_STD）")
     ap.add_argument("--cash", type=float, default=1_000_000.0, help="当前现金 / 買付余力（円）")
     ap.add_argument("--deposit", type=float, default=0.0, help="本次追加本金（円）")
@@ -95,9 +95,11 @@ def main() -> None:
         f"  突破与离场线: 40日高点={ch['high_enter']:.0f} ({ch['dist_high_pct']*100:+.1f}%) | "
         f"当前离场线 L{ch['active_exit_window']}={ch['active_exit_px']:.0f}"
     )
+    eff_th = clx.get("eff_threshold", clx["threshold"])
+    cap_th = clx.get("cap_threshold", 1.35)
     print(
-        f"  V3 三阶段风控: 周期海拔={cyc['ratio_to_sma200']:.2f}x (阈值 {cyc['threshold']:.2f}x → 70%{' 🔵高位降速' if cyc['active'] else ''}) | "
-        f"大5浪过热={clx['ratio_to_sma60']:.2f}x (阈值 {clx['threshold']:.2f}x → 50%+L5{' 🔥半仓锁利!' if clx['active'] else ''})"
+        f"  V4 自适应风控: 周期海拔={cyc['ratio_to_sma200']:.2f}x (阈值 {cyc['threshold']:.2f}x → 70%{' 🔵高位降速' if cyc['active'] else ''}) | "
+        f"大5浪过热={clx['ratio_to_sma60']:.2f}x (动态阈值 {eff_th:.2f}x / 顶{cap_th:.2f}x → 50%+L5{' 🔥半仓锁利!' if clx['active'] else ''})"
     )
     print(f"  目标仓位: 2038.T = {tw*100:.1f}%  |  日元现金 = {p['target_cash']*100:.1f}%")
     if p["blockers"]:

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Standalone daily public signal exporter for Scheme 2038 V3 (3-Phase Wave-3/Wave-5 Cyclical Oil CTA).
+"""Standalone daily public signal exporter for Scheme 2038 V4 (Volatility-Adaptive 3-Phase Wave-3/Wave-5 CTA).
 
-Strictly reuses the audited causal V3 3-phase Wave-3/Wave-5 dual-engine logic:
+Strictly reuses the audited causal V4 volatility-adaptive 3-phase Wave-3/Wave-5 dual-engine logic:
   - Engine A (Higher-Low Structure Wave): min(40d) > min(prior 100d) + Donchian(40/10)
   - Engine B (Macro Trend Cycle Wave)   : SMA(20) > SMA(60)          + Donchian(40/10)
   - Sniper Preset (Strict Intersection) : (HL AND SMA20>60)          + Donchian(40/10)
-  - V3 3-Phase Dynamic Sizing (strictly <= max_weight, zero hysteresis):
+  - V4 3-Phase Dynamic Sizing (strictly <= max_weight, zero hysteresis):
       * Phase 1 (Wave-3 Main Impulse): 1.00x cap, exit L10
       * Phase 2 (Late Super-Cycle Altitude, Close > 1.75*SMA200): 0.70x cap, exit L10
-      * Phase 3 (Wave-5 Parabolic Blow-Off, Close > 1.35*SMA60) : 0.50x cap, exit L5
+      * Phase 3 (V4 Bounded Volatility-Adaptive Wave-5 Blow-Off):
+            Close > SMA60 * min(1.35, 1.0 + 0.65 * max(RV60, 0.25)) -> 0.50x cap, exit L5
 Outputs ONLY public market signal data to docs/signal_latest.json (ZERO personal data).
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "docs" / "signal_latest.json"
 NOMURA_2038_XLSX_URL = "https://nextnotes.com/lineup/detail/file/note_data2038.xlsx"
 
-# V3 3-Phase Wave-3/Wave-5 parameters (verified against research/backtest.py in tests/test_backtest.py)
+# V4 Volatility-Adaptive 3-Phase Wave-3/Wave-5 parameters (verified bit-for-bit against research/backtest.py)
 HL_RECENT = 40
 HL_PRIOR = 100
 GATE_FAST = 20
@@ -36,14 +37,17 @@ GATE_SLOW = 60
 DONCH_ENTER = 40
 DONCH_EXIT = 10
 CLIMAX_MA = 60
-CLIMAX_MULT = 1.35
+CLIMAX_MULT = 1.35          # hard upper cap during high-vol/crisis spikes
+CLIMAX_RV_WINDOW = 60       # realized vol window matching CLIMAX_MA
+CLIMAX_RV_Z = 0.65          # V4 Brownian-scaled slope (~2.3σ calm-bull detection)
+CLIMAX_RV_FLOOR = 0.25      # protective vol floor preventing ultra-low-vol whipsaw
 CLIMAX_EXIT = 5
 CLIMAX_SCALE = 0.50
 CYCLE_MA = 200
 CYCLE_HI = 1.75
 CYCLE_HI_SCALE = 0.70
 DRIFT_BAND = 0.08
-NAV_PREMIUM_WARN = 0.03  # warn if |2038.T market price / official NAV - 1| >= 3%
+NAV_PREMIUM_WARN = 0.03     # empirically validated at 96.5th percentile across 404 live TSE days
 
 ASSET_META = {
     "2038": {
@@ -61,28 +65,28 @@ ASSET_META = {
 
 PRESET_SPECS = {
     "OIL_STD": {
-        "label": "方案 2038-Std · V3 均衡主推 (50%硬顶 · 三阶段大3/5浪)",
+        "label": "方案 2038-Std · V4 均衡主推 (50%硬顶 · 波动自适应大3/5浪)",
         "short": "2038-Std 均衡",
         "mode": "daily",
         "max_weight": 0.50,
         "strict_and": False,
     },
     "OIL_AGG": {
-        "label": "方案 2038-Agg · V3 进攻卫星 (70%硬顶 · 三阶段大3/5浪)",
+        "label": "方案 2038-Agg · V4 进攻卫星 (70%硬顶 · 波动自适应大3/5浪)",
         "short": "2038-Agg 进攻",
         "mode": "daily",
         "max_weight": 0.70,
         "strict_and": False,
     },
     "OIL_WEEKLY": {
-        "label": "方案 2038-W · V3 周频极简 (50%硬顶 · 每周一检)",
+        "label": "方案 2038-W · V4 周频极简 (50%硬顶 · 每周一检)",
         "short": "2038-W 周频",
         "mode": "weekly_full",
         "max_weight": 0.50,
         "strict_and": False,
     },
     "OIL_SNIPER": {
-        "label": "方案 2038-Sniper · V3 严选狙击 (60%硬顶 · 双门控交集)",
+        "label": "方案 2038-Sniper · V4 严选狙击 (60%硬顶 · 双门控交集)",
         "short": "2038-Sniper 狙击",
         "mode": "daily",
         "max_weight": 0.60,
@@ -329,6 +333,19 @@ def _fmt_days(days) -> str:
     return "、".join(pd.Timestamp(d).strftime("%m-%d") for d in days)
 
 
+def adaptive_climax_threshold(
+    prices: np.ndarray,
+    climax_mult: float = CLIMAX_MULT,
+    rv_window: int = CLIMAX_RV_WINDOW,
+    rv_z: float = CLIMAX_RV_Z,
+    rv_floor: float = CLIMAX_RV_FLOOR,
+) -> np.ndarray:
+    """Strictly causal V4 Bounded Volatility-Adaptive Climax multiplier; matches research/backtest.py bit-for-bit."""
+    s = pd.Series(prices, dtype=float)
+    rv = (s.pct_change().rolling(rv_window).std(ddof=1) * np.sqrt(252.0)).to_numpy(dtype=float)
+    return np.minimum(float(climax_mult), 1.0 + float(rv_z) * np.maximum(rv, float(rv_floor)))
+
+
 def compute_wave_states(
     prices: np.ndarray,
     gate: np.ndarray,
@@ -336,17 +353,21 @@ def compute_wave_states(
     exit_w: int = DONCH_EXIT,
     climax_ma: int = CLIMAX_MA,
     climax_mult: float = CLIMAX_MULT,
+    climax_rv_window: int = CLIMAX_RV_WINDOW,
+    climax_rv_z: float = CLIMAX_RV_Z,
+    climax_rv_floor: float = CLIMAX_RV_FLOOR,
     climax_exit: int = CLIMAX_EXIT,
     climax_scale: float = CLIMAX_SCALE,
     cycle_ma: int = CYCLE_MA,
     cycle_hi: float | None = CYCLE_HI,
     hi_scale: float = CYCLE_HI_SCALE,
 ) -> np.ndarray:
-    """Strictly causal V3 3-Phase Wave-3/Wave-5 strength in [0.0, 1.0]; matches research/backtest.py bit-for-bit."""
+    """Strictly causal V4 Volatility-Adaptive 3-Phase Wave-3/Wave-5 strength in [0.0, 1.0]; matches research/backtest.py bit-for-bit."""
     n = len(prices)
     st = np.zeros(n, dtype=float)
     s = pd.Series(prices, dtype=float)
     s_climax = s.rolling(climax_ma).mean().to_numpy()
+    eff_clx = adaptive_climax_threshold(prices, climax_mult, climax_rv_window, climax_rv_z, climax_rv_floor)
     s_cycle = s.rolling(cycle_ma).mean().to_numpy() if (cycle_hi is not None and cycle_ma > 0) else None
     start = max(enter_w, exit_w, climax_exit)
     in_pos = False
@@ -356,7 +377,12 @@ def compute_wave_states(
         if not in_pos and px > hi and bool(gate[t]):
             in_pos = True
         if in_pos:
-            clx_on = bool(np.isfinite(s_climax[t]) and s_climax[t] > 0.0 and px > s_climax[t] * climax_mult)
+            clx_on = bool(
+                np.isfinite(s_climax[t])
+                and np.isfinite(eff_clx[t])
+                and s_climax[t] > 0.0
+                and px > s_climax[t] * eff_clx[t]
+            )
             cyc_on = bool(
                 cycle_hi is not None
                 and s_cycle is not None
@@ -385,11 +411,11 @@ def compute_engine_snapshot(
     max_weight: float,
     strict_and: bool = False,
 ) -> dict:
-    """Evaluate V3 3-Phase Wave-3/Wave-5 engines strictly using series.iloc[: signal_idx + 1]."""
+    """Evaluate V4 Volatility-Adaptive 3-Phase Wave-3/Wave-5 engines strictly using series.iloc[: signal_idx + 1]."""
     sub = series.iloc[: signal_idx + 1]
     arr = sub.to_numpy(dtype=float)
     n = len(arr)
-    min_need = max(HL_RECENT + HL_PRIOR, GATE_SLOW, CLIMAX_MA, CYCLE_MA, DONCH_ENTER + 1)
+    min_need = max(HL_RECENT + HL_PRIOR, GATE_SLOW, CLIMAX_MA, CLIMAX_RV_WINDOW + 1, CYCLE_MA, DONCH_ENTER + 1)
     if n < min_need:
         raise RuntimeError(f"信号计算历史长度不足: {n} 天（至少需 {min_need} 天）")
 
@@ -430,8 +456,10 @@ def compute_engine_snapshot(
     sma_slow = float(sma_s_s[-1])
     sma60 = float(s.rolling(CLIMAX_MA).mean().iloc[-1])
     sma200 = float(s.rolling(CYCLE_MA).mean().iloc[-1])
+    eff_clx_arr = adaptive_climax_threshold(arr)
+    eff_clx_now = float(eff_clx_arr[-1])
     climax_ratio = px / sma60
-    climax_active = climax_ratio > CLIMAX_MULT
+    climax_active = climax_ratio > eff_clx_now
     cycle_ratio = px / sma200
     cycle_active = cycle_ratio > CYCLE_HI
 
@@ -449,7 +477,7 @@ def compute_engine_snapshot(
     if strength > 0.0 and climax_active:
         phase_code = "WAVE5_TRIM"
         phase_scale = CLIMAX_SCALE
-        wave_stage = "🔥 阶段3 · 大5浪过热半仓锁利（50%减仓 + 5日低点止损）"
+        wave_stage = "🔥 阶段3 · 大5浪自适应半仓锁利（50%减仓 + 5日低点止损）"
     elif strength > 0.0 and cycle_active:
         phase_code = "CYCLE_TAPER"
         phase_scale = CYCLE_HI_SCALE
@@ -526,9 +554,13 @@ def compute_engine_snapshot(
         "climax": {
             "sma60": round(sma60, 2),
             "ratio_to_sma60": round(climax_ratio, 4),
-            "threshold": CLIMAX_MULT,
+            "threshold": round(eff_clx_now, 4),
+            "eff_threshold": round(eff_clx_now, 4),
+            "cap_threshold": CLIMAX_MULT,
+            "rv60": round(rv60, 4),
+            "z_mult": CLIMAX_RV_Z,
             "trim_scale": CLIMAX_SCALE,
-            "trigger_px": round(sma60 * CLIMAX_MULT, 2),
+            "trigger_px": round(sma60 * eff_clx_now, 2),
             "active": climax_active,
         },
         "cycle": {
@@ -552,12 +584,13 @@ def compute_engine_snapshot(
 
 
 def build_sparkline_60d(series: pd.Series, window: int = 60) -> dict:
-    """Build lightweight 60-day public price & breakout/climax channel arrays for PWA inline SVG chart."""
+    """Build lightweight 60-day public price & V4 dynamic breakout/climax channel arrays for PWA inline SVG chart."""
     s = series.astype(float)
     hi40 = s.shift(1).rolling(DONCH_ENTER).max()
     lo10 = s.shift(1).rolling(DONCH_EXIT).min()
     lo5 = s.shift(1).rolling(CLIMAX_EXIT).min()
-    clx_px = s.rolling(CLIMAX_MA).mean() * CLIMAX_MULT
+    eff_clx_s = pd.Series(adaptive_climax_threshold(s.to_numpy(dtype=float)), index=s.index)
+    clx_px = s.rolling(CLIMAX_MA).mean() * eff_clx_s
     tail = s.index[-window:]
     return {
         "dates": [str(d.date()) for d in tail],
@@ -796,8 +829,8 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
 
     wd_cn = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
     return {
-        "schema_version": 3,
-        "strategy_version": "V3_WAVE35_3PH",
+        "schema_version": 4,
+        "strategy_version": "V4_WAVE35_VOLCLX",
         "generated_at_jst": now_jst.strftime("%Y-%m-%d %H:%M JST"),
         "asof_date": asof_date.isoformat(),
         "data_source": data_source,
@@ -826,7 +859,7 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="导出方案 2038 V3（三阶段大3/大5浪）实盘公开信号 JSON")
+    parser = argparse.ArgumentParser(description="导出方案 2038 V4（波动自适应三阶段大3/大5浪）实盘公开信号 JSON")
     parser.add_argument("--asof", type=str, default=None, help="指定 JST 日期 YYYY-MM-DD（默认当前东京日期）")
     parser.add_argument("--offline-dir", type=str, default=None, help="离线调试：指定本地 research/data 目录")
     parser.add_argument("--out", type=str, default=str(DEFAULT_OUT), help="输出 JSON 路径")
@@ -843,7 +876,7 @@ def main() -> None:
     p_std = payload["presets"]["OIL_STD"]
     ind = p_std["live_indicators"]
     print(
-        f"[OK] Exported {out_path} (V3) | asof={payload['asof_date']} | tokyo={payload['last_tokyo_date']} "
+        f"[OK] Exported {out_path} (V4) | asof={payload['asof_date']} | tokyo={payload['last_tokyo_date']} "
         f"| nav={payload['official_nav_date']} | src={payload['data_source']}"
     )
     print(

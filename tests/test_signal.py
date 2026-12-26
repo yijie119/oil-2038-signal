@@ -77,8 +77,8 @@ def test_committed_signal_json_schema_and_privacy() -> None:
     assert sig_path.exists()
     data = json.loads(sig_path.read_text(encoding="utf-8"))
     json.dumps(data, allow_nan=False)
-    assert data.get("schema_version") == 3
-    assert data.get("strategy_version") == "V3_WAVE35_3PH"
+    assert data.get("schema_version") == 4
+    assert data.get("strategy_version") == "V4_WAVE35_VOLCLX"
     assert set(data["presets"].keys()) == {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER"}
     sp = data.get("sparkline_60d", {})
     assert len(sp.get("dates", [])) == 60
@@ -88,7 +88,12 @@ def test_committed_signal_json_schema_and_privacy() -> None:
     for p in data["presets"].values():
         ind = p["live_indicators"]
         assert "cycle" in ind and ind["cycle"]["threshold"] == 1.75
-        assert ind["climax"]["trim_scale"] == 0.50
+        clx = ind["climax"]
+        assert clx["trim_scale"] == 0.50
+        assert clx["cap_threshold"] == 1.35
+        assert clx["z_mult"] == 0.65
+        assert 1.16 <= clx["eff_threshold"] <= 1.35
+        assert clx["rv60"] > 0.0
         assert ind["phase_code"] in {"SLEEP", "READY", "WAVE3_PROBE", "WAVE3_FULL", "CYCLE_TAPER", "WAVE5_TRIM"}
     # Zero personal keys
     forbidden = {"positions", "holdings", "avgCosts", "avg_cost", "cash_balance", "gist_token", "token"}

@@ -60,9 +60,9 @@ def test_signal_series_matches_update_signal_on_real_nav() -> None:
         vec = bt.compute_signal_series(m.close, p)
         assert float(vec.max()) <= p.max_weight + 1e-12
         strict_and = (key == "OIL_SNIPER")
-        # Include regular strides PLUS specific high-altitude / climax dates (2022-03 & 2026-03)
+        # Include regular strides PLUS calm-bull V4 adaptive dates (2018-05, 2018-10-03, 2023-09) & high-vol climax dates (2022-03, 2026-03)
         check_indices = list(range(300, len(m.days), 211))
-        for special in ("2022-03-08", "2022-06-08", "2026-03-10", "2026-10-15"):
+        for special in ("2018-05-16", "2018-10-03", "2022-03-08", "2022-06-08", "2023-09-14", "2026-03-10", "2026-10-15"):
             pos = int(m.days.searchsorted(pd.Timestamp(special)))
             if 220 <= pos < len(m.days):
                 check_indices.append(pos)
@@ -71,27 +71,64 @@ def test_signal_series_matches_update_signal_on_real_nav() -> None:
             assert snap["weights"]["2038"] == pytest.approx(float(vec[idx]), abs=1e-6)
 
 
-def test_v3_three_phase_sizing_and_strict_cap_invariant() -> None:
-    """Verify V3 transitions cleanly through Phase 1 (1.0x), Phase 2 (>1.75x SMA200 -> 0.70x),
-    Phase 3 (>1.35x SMA60 -> 0.50x + L5 exit), and NEVER exceeds max_weight."""
-    n = 320
-    days = pd.bdate_range("2022-01-04", periods=n)
+def test_v4_three_phase_sizing_and_strict_cap_invariant() -> None:
+    """Verify V4 transitions cleanly through Phase 1 (1.0x), Phase 2 (>1.75x SMA200 -> 0.70x),
+    Phase 3 (V4 adaptive climax -> 0.50x + L5 exit), and NEVER exceeds max_weight."""
+    n = 330
     px = np.full(n, 1000.0)
     px[0:100] = 600.0        # deep prior trough so HL(40/100) is True later
-    px[100:210] = 950.0      # calm base so SMA200 ~ 780, SMA60 = 950
-    px[210:230] = 1050.0     # Phase 1 breakout (> 950): 1050/SMA60 ~ 1.09 (<1.35), 1050/SMA200 ~ 1.32 (<1.75) -> 1.00x
-    px[230:260] = 1520.0     # Parabolic jump > 1.35*SMA60 -> Phase 3 (0.50x + L5)
-    # Slow steady climb from 260..299 where Close/SMA60 cools < 1.35 while Close/SMA200 > 1.75 -> Phase 2 (0.70x)
-    px[260:300] = np.linspace(1540.0, 2280.0, 40)
-    px[300:] = 1500.0        # sharp breakdown < L10 -> exit to 0.0
+    px[100:210] = 850.0      # calm base so SMA200 ~ 735, SMA60 = 850
+    px[210:230] = 940.0      # Phase 1 breakout (> 850): 940/SMA60 ~ 1.09 (<1.16), 940/SMA200 ~ 1.25 (<1.75) -> 1.00x
+    px[230:260] = 1520.0     # Parabolic jump > eff_clx*SMA60 -> Phase 3 (0.50x + L5)
+    # High flat plateau > 1.75*SMA200 where Close/SMA60 cools to ~1.09 (below V4 floor 1.1625) -> pure Phase 2 (0.70x)
+    px[260:308] = 2250.0
+    px[308:] = 1500.0        # sharp breakdown < L10 -> exit to 0.0
     p = bt.make_preset_params("OIL_STD")
     vec = bt.compute_signal_series(px, p)
 
     assert float(vec.max()) <= p.max_weight + 1e-12
     assert vec[215] == pytest.approx(0.50, abs=1e-6)       # Phase 1: 1.00 * 50% = 50%
     assert vec[232] == pytest.approx(0.25, abs=1e-6)       # Phase 3: 0.50 * 50% = 25%
-    assert vec[295] == pytest.approx(0.35, abs=1e-6)       # Phase 2: 0.70 * 50% = 35%
-    assert vec[305] == pytest.approx(0.0, abs=1e-6)        # Exited cleanly to 0%
+    assert vec[304] == pytest.approx(0.35, abs=1e-6)       # Phase 2: 0.70 * 50% = 35%
+    assert vec[315] == pytest.approx(0.0, abs=1e-6)        # Exited cleanly to 0%
+
+
+def test_v4_adaptive_climax_calm_vs_high_vol_and_wave_ledger() -> None:
+    """Verify V4 adaptive climax lowers threshold in calm bull (<1.35x), caps strictly at 1.35x in high-vol,
+    and Result.wave_ledger() obeys MFE >= PnL >= MAE."""
+    # Calm uptrend (RV60 < 25% floor -> eff_mult = 1.0 + 0.65*0.25 = 1.1625 < 1.35)
+    n = 280
+    px_calm = np.full(n, 1000.0)
+    px_calm[0:100] = 700.0
+    px_calm[100:210] = 1000.0 + np.linspace(0.0, 40.0, 110)
+    px_calm[210:250] = np.linspace(1050.0, 1400.0, 40)     # Close/SMA60 ~ 1.20 (> 1.1625 V4, < 1.35 V3!)
+    px_calm[250:] = 1395.0
+    eff_calm = bt.adaptive_climax_threshold(px_calm, 1.35, 60, 0.65, 0.25)
+    assert eff_calm[248] < 1.20
+
+    v4_p = bt.make_preset_params("OIL_STD")
+    v3_p = bt.make_preset_params("V3_STD")
+    w_v4 = bt.compute_signal_series(px_calm, v4_p)
+    w_v3 = bt.compute_signal_series(px_calm, v3_p)
+    # On day 248 (Close/SMA60 ~ 1.20), V4 triggers Phase-3 half-trim (25%) while V3 fixed 1.35x stays at full 50%!
+    assert w_v4[248] == pytest.approx(0.25, abs=1e-6)
+    assert w_v3[248] == pytest.approx(0.50, abs=1e-6)
+
+    # High-vol series (RV60 >> 60%) must cap strictly at 1.35x
+    rng = np.random.default_rng(123)
+    px_hi = 1000.0 * np.cumprod(1.0 + rng.normal(0.0, 0.06, size=200))
+    eff_hi = bt.adaptive_climax_threshold(px_hi, 1.35, 60, 0.65, 0.25)
+    assert eff_hi[-1] == pytest.approx(1.35, abs=1e-12)
+
+    # Wave ledger MFE/MAE invariant
+    m = _synthetic_market(480, seed=7)
+    r = bt.run(m, v4_p, str(m.days[210].date()))
+    ledger = r.wave_ledger()
+    assert len(ledger) == r.wave_summary()["count"]
+    for w in ledger:
+        assert w["mfe_pct"] >= w["pnl_pct"] - 1e-6
+        assert w["pnl_pct"] >= w["mae_pct"] - 1e-6
+        assert w["hold_days"] >= 1
 
 
 @pytest.mark.parametrize("key", ("OIL_STD", "OIL_WEEKLY", "OIL_SNIPER"))

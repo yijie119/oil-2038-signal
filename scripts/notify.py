@@ -48,24 +48,26 @@ def build_message(cur: dict, prev: dict | None, pages_url: str = "") -> str | No
     clx = ind["climax"]
     cyc = ind.get("cycle", {})
     exit_lbl = f"L{ch['active_exit_window']}={ch['active_exit_px']:.0f}" + ("(大5浪半仓锁利+L5)" if clx["active"] else "")
+    eff_th = clx.get("eff_threshold", clx["threshold"])
+    clx_lbl = f" | 过热={clx['ratio_to_sma60']:.2f}x/{eff_th:.2f}x"
     cyc_lbl = f" | 海拔={cyc['ratio_to_sma200']:.2f}x" + ("(高位七成)" if cyc.get("active") else "") if cyc else ""
 
     if blockers and (rebal_std or rebal_sn or rebal_wk):
-        lines = [f"【方案 2038 V3 信号异常】{cur['asof_date']}", "⛔ 信号日收盘价不完整，请先不要下单"]
+        lines = [f"【方案 2038 V4 信号异常】{cur['asof_date']}", "⛔ 信号日收盘价不完整，请先不要下单"]
     elif rebal_std or rebal_sn:
         lines = [
-            f"【方案 2038 V3 三阶段大浪提醒】{cur['asof_date']}",
+            f"【方案 2038 V4 波动自适应大浪提醒】{cur['asof_date']}",
             f"当前阶段: {ind['wave_stage']}",
             f"2038-Std 目标: {w_prev:.0f}% → {w_now:.0f}%（现金 {p_std['target_cash']*100:.0f}%）| Sniper: {p_sn['target_weights']['2038']*100:.0f}%",
-            f"双引擎: 结构HL(40/100)={hl_s} | 周期SMA(20>60)={ma_s} | 突破H40={ch['high_enter']:.0f} / 离场{exit_lbl}{cyc_lbl}",
+            f"双引擎: 结构HL(40/100)={hl_s} | 周期SMA(20>60)={ma_s} | 突破H40={ch['high_enter']:.0f} / 离场{exit_lbl}{clx_lbl}{cyc_lbl}",
         ]
     elif rebal_wk:
         lines = [
-            f"【方案 2038-W 周度大浪巡检日】{cur['asof_date']}",
+            f"【方案 2038-W V4 周度大浪巡检日】{cur['asof_date']}",
             f"周频 2038-W 目标: {p_wk['target_weights']['2038']*100:.0f}%（{ind['wave_stage']}）",
         ]
     else:
-        lines = [f"【方案 2038 V3 数据/折溢价提醒】{cur['asof_date']}（今日 2038-Std 目标维持 {w_now:.0f}%）"]
+        lines = [f"【方案 2038 V4 数据/折溢价提醒】{cur['asof_date']}（今日 2038-Std 目标维持 {w_now:.0f}%）"]
 
     lines += [f"⛔ {b}" for b in blockers] + [f"⚠️ {w}" for w in warns]
     if pages_url:
@@ -89,7 +91,7 @@ def main() -> None:
     elif not hook:
         print("::warning::NOTIFY_WEBHOOK 未设置，下面这条提醒没有发出去：" + msg.replace("\n", " / "))
     else:
-        body = json.dumps({"content": msg, "text": msg, "msgtype": "text", "title": "方案2038 V3 提醒"}).encode()
+        body = json.dumps({"content": msg, "text": msg, "msgtype": "text", "title": "方案2038 V4 提醒"}).encode()
         req = urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "oil-2038-signal"})
         urllib.request.urlopen(req, timeout=15)
         print("Notification sent.")

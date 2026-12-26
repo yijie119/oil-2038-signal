@@ -57,12 +57,15 @@ class Params:
     gate_fast: int = 20                # fast SMA for macro trend gate
     gate_slow: int = 60                # slow SMA for macro trend gate
     climax_ma: int = 60                # SMA baseline for Wave-5 parabolic climax check
-    climax_mult: float | None = 1.35   # Phase 3: when Close > SMA(climax_ma) * climax_mult -> climax_scale + L5 exit
+    climax_mult: float | None = 1.35   # Phase 3 hard ceiling: Close > SMA(climax_ma) * min(climax_mult, 1 + z*RV)
+    climax_rv_window: int = 60         # realized vol window matching climax_ma (pct_change std * sqrt(252))
+    climax_rv_z: float | None = 0.65   # V4 Brownian-scaled slope (~2.3σ); None recovers V3 fixed climax_mult
+    climax_rv_floor: float = 0.25      # protective RV floor preventing ultra-low-vol whipsaw
     climax_exit: int = 5               # tight exit window during Wave-5 parabolic climax
-    climax_scale: float = 0.50         # V3 Phase-3 parabolic half-harvest multiplier (1.0 = V2 exit-only)
+    climax_scale: float = 0.50         # Phase-3 parabolic half-harvest multiplier (1.0 = V2 exit-only)
     cycle_ma: int = 200                # long-cycle SMA baseline for oil super-cycle altitude
     cycle_hi: float | None = 1.75      # Phase 2: when Close > SMA(cycle_ma) * cycle_hi -> hi_scale taper
-    hi_scale: float = 0.70             # V3 Phase-2 late-cycle altitude taper multiplier (1.0 = disabled)
+    hi_scale: float = 0.70             # Phase-2 late-cycle altitude taper multiplier (1.0 = disabled)
     horizons: tuple[int, ...] = (21, 63, 126)
     ma_window: int = 100
     ma_windows: tuple[int, ...] = (20, 60, 120)
@@ -91,7 +94,7 @@ class Params:
 
 
 def make_preset_params(key: str) -> Params:
-    """Canonical V3 strategy presets (plus V2_STD / V1_STD legacy benchmarks) used across research, signal, flowcharts, and PWA."""
+    """Canonical V4 strategy presets (plus V3_STD / V2_STD / V1_STD legacy benchmarks) used across research, signal, flowcharts, and PWA."""
     wave_hl = Params(
         signal_type="wave_donchian",
         gate_type="hl",
@@ -101,6 +104,9 @@ def make_preset_params(key: str) -> Params:
         exit_window=10,
         climax_ma=60,
         climax_mult=1.35,
+        climax_rv_window=60,
+        climax_rv_z=0.65,
+        climax_rv_floor=0.25,
         climax_exit=5,
         climax_scale=0.50,
         cycle_ma=200,
@@ -117,6 +123,9 @@ def make_preset_params(key: str) -> Params:
         exit_window=10,
         climax_ma=60,
         climax_mult=1.35,
+        climax_rv_window=60,
+        climax_rv_z=0.65,
+        climax_rv_floor=0.25,
         climax_exit=5,
         climax_scale=0.50,
         cycle_ma=200,
@@ -126,7 +135,7 @@ def make_preset_params(key: str) -> Params:
     )
 
     if key == "OIL_STD":
-        # V3 Balanced primary: 3-phase Wave-3/5 dual engine, max 50% cap (0% / 25% / 35% / 50%)
+        # V4 Balanced primary: volatility-adaptive 3-phase Wave-3/5 dual engine, max 50% cap
         return Params(
             blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
@@ -134,7 +143,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_AGG":
-        # V3 Aggressive satellite: same 3-phase Wave-3/5 dual engine, max 70% cap (0% / 35% / 49% / 70%)
+        # V4 Aggressive satellite: same V4 dual engine, max 70% cap
         return Params(
             blend=(replace(wave_hl, max_weight=0.70), replace(wave_ma, max_weight=0.70)),
             max_weight=0.70,
@@ -142,7 +151,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_WEEKLY":
-        # V3 Low-maintenance weekly: Monday-only evaluation of the 3-phase Wave-3/5 dual engine, max 50% cap
+        # V4 Low-maintenance weekly: Monday-only evaluation of V4 dual engine, max 50% cap
         return Params(
             blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
@@ -151,7 +160,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_SNIPER":
-        # V3 High-conviction Sniper: strict intersection (HL(40/100) AND SMA(20>60)) + 3-phase Wave-3/5, 60% cap
+        # V4 High-conviction Sniper: strict intersection (HL(40/100) AND SMA(20>60)) + V4 adaptive 3-phase, 60% cap
         return Params(
             signal_type="wave_donchian",
             gate_type="hl_and_sma",
@@ -163,6 +172,9 @@ def make_preset_params(key: str) -> Params:
             exit_window=10,
             climax_ma=60,
             climax_mult=1.35,
+            climax_rv_window=60,
+            climax_rv_z=0.65,
+            climax_rv_floor=0.25,
             climax_exit=5,
             climax_scale=0.50,
             cycle_ma=200,
@@ -172,10 +184,20 @@ def make_preset_params(key: str) -> Params:
             rebalance_mode="daily",
             band=0.08,
         )
+    if key == "V3_STD":
+        # Legacy V3 baseline (fixed 1.35x SMA60 climax + 1.75x SMA200 altitude taper)
+        v3_hl = replace(wave_hl, climax_rv_z=None, max_weight=0.50)
+        v3_ma = replace(wave_ma, climax_rv_z=None, max_weight=0.50)
+        return Params(
+            blend=(v3_hl, v3_ma),
+            max_weight=0.50,
+            rebalance_mode="daily",
+            band=0.08,
+        )
     if key == "V2_STD":
-        # Legacy V2 baseline (Wave-3/5 exit-only climax, no half-trim, no SMA200 altitude taper)
-        v2_hl = replace(wave_hl, climax_scale=1.0, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
-        v2_ma = replace(wave_ma, climax_scale=1.0, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
+        # Legacy V2 baseline (Wave-3/5 exit-only fixed 1.35x climax, no half-trim, no SMA200 altitude taper)
+        v2_hl = replace(wave_hl, climax_rv_z=None, climax_scale=1.0, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
+        v2_ma = replace(wave_ma, climax_rv_z=None, climax_scale=1.0, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
         return Params(
             blend=(v2_hl, v2_ma),
             max_weight=0.50,
@@ -301,6 +323,8 @@ def required_warmup(p: Params) -> int:
             req = max(req, p.gate_slow)
         if p.climax_mult is not None:
             req = max(req, p.climax_ma)
+            if p.climax_rv_z is not None:
+                req = max(req, p.climax_rv_window + 1)
         if p.cycle_hi is not None and p.cycle_ma > 0:
             req = max(req, p.cycle_ma)
     elif p.signal_type == "mac":
@@ -316,6 +340,29 @@ def required_warmup(p: Params) -> int:
     elif p.signal_type == "comp_ma":
         req = max(req, max(max(p.horizons) + 1, p.ma_window))
     return req
+
+
+def adaptive_climax_threshold(
+    close: np.ndarray,
+    climax_mult: float = 1.35,
+    rv_window: int = 60,
+    rv_z: float | None = 0.65,
+    rv_floor: float = 0.25,
+) -> np.ndarray:
+    """Strictly causal V4 Bounded Volatility-Adaptive Climax multiplier.
+
+    Under 60d Brownian motion, std(Close / SMA60 - 1) ≈ RV60 * sqrt(60 / (3*252)) ≈ 0.282 * RV60.
+    Setting `eff_mult = min(climax_mult, 1.0 + rv_z * max(RV60, rv_floor))` (rv_z=0.65 => ~2.3σ)
+    detects calm-regime blow-offs (e.g. 2018-10-03 before Q4 oil crash) while capping at `climax_mult`
+    (1.35x) during high-volatility war/crisis spikes. Setting `rv_z=None` recovers V3 fixed `climax_mult`.
+    """
+    n = len(close)
+    if rv_z is None:
+        return np.full(n, float(climax_mult), dtype=float)
+    s = pd.Series(close, dtype=float)
+    rv = (s.pct_change().rolling(rv_window).std(ddof=1) * np.sqrt(252.0)).to_numpy(dtype=float)
+    eff = np.minimum(float(climax_mult), 1.0 + float(rv_z) * np.maximum(rv, float(rv_floor)))
+    return eff
 
 
 def higher_low_gate(close: np.ndarray, recent_w: int = 40, prior_w: int = 100) -> np.ndarray:
@@ -363,28 +410,38 @@ def wave_donchian_state_series(
     gate: np.ndarray | None = None,
     climax_ma: int = 60,
     climax_mult: float | None = 1.35,
+    climax_rv_window: int = 60,
+    climax_rv_z: float | None = 0.65,
+    climax_rv_floor: float = 0.25,
     climax_exit: int = 5,
     climax_scale: float = 0.50,
     cycle_ma: int = 200,
     cycle_hi: float | None = 1.75,
     hi_scale: float = 0.70,
 ) -> np.ndarray:
-    """Strictly causal V3 3-Phase Cyclical Wave-3/Wave-5 strength in [0.0, 1.0].
+    """Strictly causal V4 Volatility-Adaptive 3-Phase Cyclical Wave-3/Wave-5 strength in [0.0, 1.0].
 
     - Entry requires `close[t] > max(close[t - enter_window : t])` AND `gate[t]` True (filters out
       Wave-1 dead-cat bounces and bear-market B-waves).
     - While in wave, exit triggers immediately on `close[t] < min(close[t - use_ext : t])`, where `use_ext`
-      tightens from `exit_window` (10d) to `climax_exit` (5d) whenever `close[t] > SMA(climax_ma)[t] * climax_mult`.
+      tightens from `exit_window` (10d) to `climax_exit` (5d) whenever
+      `close[t] > SMA(climax_ma)[t] * eff_climax_mult[t]`, with V4 bounded volatility-adaptive multiplier
+      `eff_climax_mult[t] = min(climax_mult, 1.0 + climax_rv_z * max(RV60[t], climax_rv_floor))`.
     - Strict-cap 3-phase sizing (never > 1.0):
         * Phase 1 (Wave-3 Main Impulse): `1.00`
         * Phase 2 (Late Super-Cycle Altitude, `Close > SMA(cycle_ma) * cycle_hi`): `hi_scale` (default `0.70`)
-        * Phase 3 (Wave-5 Parabolic Blow-Off, `Close > SMA(climax_ma) * climax_mult`): `climax_scale` (default `0.50`) + `L5` stop
-      Setting `climax_scale=1.0, cycle_hi=None` recovers legacy V2 exactly.
+        * Phase 3 (Wave-5 Parabolic Blow-Off, `Close > SMA(climax_ma) * eff_climax_mult`): `climax_scale` (default `0.50`) + `L5` stop
+      Setting `climax_rv_z=None` recovers V3; setting `climax_rv_z=None, climax_scale=1.0, cycle_hi=None` recovers V2.
     """
     n = len(close)
     state = np.zeros(n, dtype=float)
     s = pd.Series(close, dtype=float)
     s_climax = s.rolling(climax_ma).mean().to_numpy() if climax_mult is not None else None
+    eff_clx = (
+        adaptive_climax_threshold(close, climax_mult, climax_rv_window, climax_rv_z, climax_rv_floor)
+        if climax_mult is not None
+        else None
+    )
     s_cycle = s.rolling(cycle_ma).mean().to_numpy() if (cycle_hi is not None and cycle_ma > 0) else None
     start = max(enter_window, exit_window, climax_exit if climax_mult is not None else 0)
     in_pos = False
@@ -398,9 +455,11 @@ def wave_donchian_state_series(
             clx_on = bool(
                 climax_mult is not None
                 and s_climax is not None
+                and eff_clx is not None
                 and np.isfinite(s_climax[t])
+                and np.isfinite(eff_clx[t])
                 and s_climax[t] > 0.0
-                and px > s_climax[t] * climax_mult
+                and px > s_climax[t] * eff_clx[t]
             )
             cyc_on = bool(
                 cycle_hi is not None
@@ -450,6 +509,9 @@ def compute_signal_series(close: np.ndarray, p: Params) -> np.ndarray:
             gate=gate,
             climax_ma=p.climax_ma,
             climax_mult=p.climax_mult,
+            climax_rv_window=p.climax_rv_window,
+            climax_rv_z=p.climax_rv_z,
+            climax_rv_floor=p.climax_rv_floor,
             climax_exit=p.climax_exit,
             climax_scale=p.climax_scale,
             cycle_ma=p.cycle_ma,
@@ -643,10 +705,11 @@ class Result:
     def time_in_market(self, thresh: float = 0.01) -> float:
         return float((self.weights > thresh).mean())
 
-    def wave_summary(self, thresh: float = 0.01) -> dict:
+    def wave_ledger(self, thresh: float = 0.01) -> list[dict]:
+        """Return trade-by-trade wave ledger with PnL, holding days, MFE, MAE, and peak exposure."""
         in_mkt = self.weights > thresh
-        waves = []
-        cur_s = None
+        waves: list[tuple[pd.Timestamp, pd.Timestamp, pd.Timestamp]] = []
+        cur_s: pd.Timestamp | None = None
         for i, (dt, val) in enumerate(in_mkt.items()):
             if val and cur_s is None:
                 cur_s = dt
@@ -655,18 +718,48 @@ class Result:
                 cur_s = None
         if cur_s is not None:
             waves.append((cur_s, in_mkt.index[-1], in_mkt.index[-1]))
-        pnls = []
-        for s_dt, _e_dt, ex_dt in waves:
-            idx_s = self.equity.index.get_loc(s_dt)
+
+        ledger: list[dict] = []
+        for idx_w, (s_dt, e_dt, ex_dt) in enumerate(waves, start=1):
+            idx_s = int(self.equity.index.get_loc(s_dt))
+            idx_ex = int(self.equity.index.get_loc(ex_dt))
             eq_b = float(self.equity.iloc[idx_s - 1]) if idx_s > 0 else float(self.equity.iloc[0])
-            pnls.append(float(self.equity.loc[ex_dt]) / eq_b - 1.0)
-        wins = sum(1 for x in pnls if x > 0)
+            sub_eq = self.equity.iloc[idx_s : idx_ex + 1]
+            pnl = float(sub_eq.iloc[-1]) / eq_b - 1.0
+            mfe = float(sub_eq.max()) / eq_b - 1.0
+            mae = float(sub_eq.min()) / eq_b - 1.0
+            sub_w = self.weights.iloc[idx_s : idx_ex + 1]
+            ledger.append({
+                "wave_id": idx_w,
+                "entry": str(s_dt.date()),
+                "exit": str(ex_dt.date()),
+                "hold_days": int(self.equity.index.get_loc(e_dt) - idx_s + 1),
+                "pnl_pct": round(pnl * 100.0, 2),
+                "mfe_pct": round(mfe * 100.0, 2),
+                "mae_pct": round(mae * 100.0, 2),
+                "peak_w_pct": round(float(sub_w.max()) * 100.0, 1),
+                "avg_w_pct": round(float(sub_w.mean()) * 100.0, 1),
+            })
+        return ledger
+
+    def wave_summary(self, thresh: float = 0.01) -> dict:
+        ledger = self.wave_ledger(thresh=thresh)
+        pnls = [w["pnl_pct"] / 100.0 for w in ledger]
+        wins = [x for x in pnls if x > 0]
+        losses = [x for x in pnls if x <= 0]
+        gross_win = sum(wins)
+        gross_loss = abs(sum(losses))
         return {
-            "count": len(waves),
-            "wins": wins,
-            "win_rate": (wins / len(waves)) if waves else 0.0,
+            "count": len(ledger),
+            "wins": len(wins),
+            "win_rate": (len(wins) / len(ledger)) if ledger else 0.0,
             "worst_wave": min(pnls) if pnls else 0.0,
             "best_wave": max(pnls) if pnls else 0.0,
+            "avg_win": (float(np.mean(wins)) if wins else 0.0),
+            "avg_loss": (float(np.mean(losses)) if losses else 0.0),
+            "profit_factor": (gross_win / gross_loss) if gross_loss > 1e-12 else 0.0,
+            "median_mfe": (float(np.median([w["mfe_pct"] for w in ledger])) / 100.0 if ledger else 0.0),
+            "median_mae": (float(np.median([w["mae_pct"] for w in ledger])) / 100.0 if ledger else 0.0),
         }
 
 
