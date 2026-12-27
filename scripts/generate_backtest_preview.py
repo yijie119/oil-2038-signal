@@ -47,16 +47,16 @@ def build_payload() -> dict:
             "trades": r.trades_per_year(),
         })
 
-    # Reference: previous generation V4 (3-phase volatility-adaptive climax, before V5 Phase-4 Super-Climax)
-    v4_p = bt.make_preset_params("V4_STD")
-    r_v4 = bt.run(m, v4_p, FULL_START, METRICS_END, CAPITAL)
-    curves["V4_STD"] = r_v4.equity
+    # Reference: previous shipped V5 (SMA20>60 4-phase, before V6 100d alignment & V7 symmetric SMA200 envelope)
+    v5_p = bt.make_preset_params("V5_STD")
+    r_v5 = bt.run(m, v5_p, FULL_START, METRICS_END, CAPITAL)
+    curves["V5_STD"] = r_v5.equity
     final.append({
-        "key": "V4_STD",
-        "cagr": r_v4.cagr(),
-        "maxdd": r_v4.maxdd(),
-        "value": r_v4.final_after_tax,
-        "trades": r_v4.trades_per_year(),
+        "key": "V5_STD",
+        "cagr": r_v5.cagr(),
+        "maxdd": r_v5.maxdd(),
+        "value": r_v5.final_after_tax,
+        "trades": r_v5.trades_per_year(),
     })
 
     # Benchmark: Buy & Hold 100% 2038

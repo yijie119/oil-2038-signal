@@ -35,7 +35,7 @@ def test_committed_preview_html_valid_and_matches_presets() -> None:
     assert data["dates"][0] == FULL_START
     assert data["dates"][-1] == METRICS_END
 
-    expected_curves = {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER", "V4_STD", "BH100"}
+    expected_curves = {"OIL_STD", "OIL_AGG", "OIL_WEEKLY", "OIL_SNIPER", "V5_STD", "BH100"}
     assert set(data["curves"].keys()) == expected_curves
     for k, arr in data["curves"].items():
         assert len(arr) == n

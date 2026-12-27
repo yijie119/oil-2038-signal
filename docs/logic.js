@@ -105,17 +105,20 @@
       }
     }
     const dailyFresh = !isOpen || (signal.last_tokyo_date >= prevSession && signal.asof_date >= today);
-    const emergencyStop = p.mode === "weekly_gtc" && isOpen && dailyFresh && !!p.emergency_stop;
+    const hasDailyRisk = p.mode === "weekly_gtc" || p.mode === "weekly_risk_gtc";
+    const emergencyStop = hasDailyRisk && isOpen && dailyFresh && !!p.emergency_stop;
+    const riskTrim = p.mode === "weekly_risk_gtc" && isOpen && dailyFresh && !emergencyStop && !!p.risk_trim;
     return {
       today,
       mode: p.mode,
       isOpen,
-      isRebal: !!todayEvent || emergencyStop,
-      isEvalDay: !!todayEvent || emergencyStop,
+      isRebal: !!todayEvent || emergencyStop || riskTrim,
+      isEvalDay: !!todayEvent || emergencyStop || riskTrim,
       emergencyStop,
+      riskTrim,
       signalChanged: !!p.signal_changed,
-      tranche: emergencyStop ? "STOP" : (todayEvent ? todayEvent.tranche : null),
-      signalReady: emergencyStop ? dailyFresh : (todayEvent ? has(todayEvent) : true),
+      tranche: emergencyStop ? "STOP" : (riskTrim ? "TRIM" : (todayEvent ? todayEvent.tranche : null)),
+      signalReady: (emergencyStop || riskTrim) ? dailyFresh : (todayEvent ? has(todayEvent) : true),
       last,
       lastReady: last ? has(last) : true,
       next,

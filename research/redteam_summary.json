@@ -1,6 +1,206 @@
 {
-  "version": "V5",
+  "version": "V7",
   "OIL_STD": {
+    "full": [
+      14.36,
+      -10.3,
+      1.01,
+      539.6
+    ],
+    "is": [
+      4.26,
+      -10.3,
+      0.52,
+      131.6
+    ],
+    "oos": [
+      26.15,
+      -10.3,
+      1.36,
+      399.9
+    ],
+    "pre2013": [
+      1.12,
+      -19.1
+    ],
+    "full_24y": [
+      7.24,
+      -21.9,
+      0.57,
+      566.1
+    ],
+    "calmar": 1.39,
+    "positive_years": 10,
+    "total_years": 13,
+    "worst_month": "2023-07",
+    "trades": 12.3,
+    "exposure": 10.5,
+    "time_in_market": 25.6,
+    "waves": 33,
+    "wave_win_rate": 57.6,
+    "profit_factor": 10.87
+  },
+  "OIL_AGG": {
+    "full": [
+      20.22,
+      -14.2,
+      1.02,
+      1010.3
+    ],
+    "is": [
+      5.84,
+      -14.1,
+      0.53,
+      145.3
+    ],
+    "oos": [
+      37.61,
+      -14.2,
+      1.37,
+      671.7
+    ],
+    "pre2013": [
+      1.24,
+      -26.3
+    ],
+    "full_24y": [
+      9.89,
+      -29.8,
+      0.58,
+      1038.2
+    ],
+    "calmar": 1.43,
+    "positive_years": 10,
+    "total_years": 13,
+    "worst_month": "2023-07",
+    "trades": 12.3,
+    "exposure": 14.6,
+    "time_in_market": 25.6,
+    "waves": 33,
+    "wave_win_rate": 57.6,
+    "profit_factor": 11.25
+  },
+  "OIL_WEEKLY": {
+    "full": [
+      12.69,
+      -10.2,
+      1.01,
+      448.2
+    ],
+    "is": [
+      3.75,
+      -10.0,
+      0.51,
+      127.4
+    ],
+    "oos": [
+      22.95,
+      -10.2,
+      1.36,
+      343.0
+    ],
+    "pre2013": [
+      3.05,
+      -22.1
+    ],
+    "full_24y": [
+      7.31,
+      -22.1,
+      0.63,
+      575.6
+    ],
+    "calmar": 1.25,
+    "positive_years": 10,
+    "total_years": 13,
+    "worst_month": "2022-03",
+    "trades": 10.2,
+    "exposure": 9.6,
+    "time_in_market": 24.4,
+    "waves": 31,
+    "wave_win_rate": 64.5,
+    "profit_factor": 10.11
+  },
+  "OIL_SNIPER": {
+    "full": [
+      17.45,
+      -13.1,
+      1.04,
+      753.9
+    ],
+    "is": [
+      4.36,
+      -13.1,
+      0.47,
+      132.4
+    ],
+    "oos": [
+      33.84,
+      -11.0,
+      1.44,
+      569.5
+    ],
+    "pre2013": [
+      1.25,
+      -24.3
+    ],
+    "full_24y": [
+      8.72,
+      -24.3,
+      0.59,
+      795.9
+    ],
+    "calmar": 1.33,
+    "positive_years": 10,
+    "total_years": 13,
+    "worst_month": "2019-12",
+    "trades": 10.6,
+    "exposure": 11.3,
+    "time_in_market": 21.4,
+    "waves": 28,
+    "wave_win_rate": 64.3,
+    "profit_factor": 11.45
+  },
+  "V6_STD": {
+    "full": [
+      14.54,
+      -11.0,
+      1.0,
+      550.2
+    ],
+    "is": [
+      4.51,
+      -11.0,
+      0.51,
+      133.6
+    ],
+    "oos": [
+      26.2,
+      -11.0,
+      1.35,
+      400.9
+    ],
+    "pre2013": [
+      1.43,
+      -20.7
+    ],
+    "full_24y": [
+      7.47,
+      -23.1,
+      0.58,
+      597.6
+    ],
+    "calmar": 1.32,
+    "positive_years": 10,
+    "total_years": 13,
+    "worst_month": "2023-07",
+    "trades": 11.5,
+    "exposure": 11.1,
+    "time_in_market": 25.6,
+    "waves": 33,
+    "wave_win_rate": 57.6,
+    "profit_factor": 10.04
+  },
+  "V5_STD": {
     "full": [
       14.06,
       -13.3,
@@ -40,47 +240,7 @@
     "wave_win_rate": 64.7,
     "profit_factor": 8.77
   },
-  "OIL_AGG": {
-    "full": [
-      19.86,
-      -18.2,
-      0.97,
-      973.4
-    ],
-    "is": [
-      7.03,
-      -13.5,
-      0.54,
-      156.4
-    ],
-    "oos": [
-      35.01,
-      -18.2,
-      1.29,
-      599.4
-    ],
-    "pre2013": [
-      1.96,
-      -31.6
-    ],
-    "full_24y": [
-      9.93,
-      -35.0,
-      0.56,
-      1046.6
-    ],
-    "calmar": 1.09,
-    "positive_years": 10,
-    "total_years": 13,
-    "worst_month": "2023-07",
-    "trades": 11.7,
-    "exposure": 16.2,
-    "time_in_market": 26.0,
-    "waves": 34,
-    "wave_win_rate": 64.7,
-    "profit_factor": 9.09
-  },
-  "OIL_WEEKLY": {
+  "V5_WEEKLY": {
     "full": [
       14.66,
       -12.5,
@@ -119,46 +279,6 @@
     "waves": 31,
     "wave_win_rate": 71.0,
     "profit_factor": 10.47
-  },
-  "OIL_SNIPER": {
-    "full": [
-      16.36,
-      -13.6,
-      0.93,
-      670.5
-    ],
-    "is": [
-      5.85,
-      -11.8,
-      0.51,
-      145.3
-    ],
-    "oos": [
-      28.5,
-      -13.6,
-      1.25,
-      446.4
-    ],
-    "pre2013": [
-      1.25,
-      -28.4
-    ],
-    "full_24y": [
-      7.93,
-      -35.6,
-      0.53,
-      664.2
-    ],
-    "calmar": 1.2,
-    "positive_years": 10,
-    "total_years": 13,
-    "worst_month": "2023-07",
-    "trades": 10.5,
-    "exposure": 13.4,
-    "time_in_market": 24.1,
-    "waves": 31,
-    "wave_win_rate": 67.7,
-    "profit_factor": 9.13
   },
   "V4_STD": {
     "full": [
@@ -283,6 +403,116 @@
   "execution": {
     "OIL_STD": {
       "close": [
+        14.36,
+        -10.3
+      ],
+      "open": [
+        13.44,
+        -10.9
+      ],
+      "delay1": [
+        12.7,
+        -16.7
+      ],
+      "delay2": [
+        11.35,
+        -16.3
+      ],
+      "lot1": [
+        14.34,
+        -10.3
+      ]
+    },
+    "OIL_AGG": {
+      "close": [
+        20.22,
+        -14.2
+      ],
+      "open": [
+        18.81,
+        -14.9
+      ],
+      "delay1": [
+        17.62,
+        -23.3
+      ],
+      "delay2": [
+        15.33,
+        -25.2
+      ],
+      "lot1": [
+        20.2,
+        -14.2
+      ]
+    },
+    "OIL_WEEKLY": {
+      "close": [
+        12.69,
+        -10.2
+      ],
+      "open": [
+        11.72,
+        -10.8
+      ],
+      "delay1": [
+        10.99,
+        -13.4
+      ],
+      "delay2": [
+        9.23,
+        -13.3
+      ],
+      "lot1": [
+        12.67,
+        -10.2
+      ]
+    },
+    "OIL_SNIPER": {
+      "close": [
+        17.45,
+        -13.1
+      ],
+      "open": [
+        16.01,
+        -13.7
+      ],
+      "delay1": [
+        14.69,
+        -20.0
+      ],
+      "delay2": [
+        12.6,
+        -19.5
+      ],
+      "lot1": [
+        17.42,
+        -13.1
+      ]
+    },
+    "V6_STD": {
+      "close": [
+        14.54,
+        -11.0
+      ],
+      "open": [
+        13.6,
+        -11.6
+      ],
+      "delay1": [
+        12.72,
+        -16.7
+      ],
+      "delay2": [
+        11.33,
+        -17.1
+      ],
+      "lot1": [
+        14.52,
+        -11.0
+      ]
+    },
+    "V5_STD": {
+      "close": [
         14.06,
         -13.3
       ],
@@ -303,29 +533,7 @@
         -13.3
       ]
     },
-    "OIL_AGG": {
-      "close": [
-        19.86,
-        -18.2
-      ],
-      "open": [
-        18.42,
-        -19.2
-      ],
-      "delay1": [
-        16.92,
-        -26.2
-      ],
-      "delay2": [
-        15.23,
-        -25.9
-      ],
-      "lot1": [
-        19.84,
-        -18.2
-      ]
-    },
-    "OIL_WEEKLY": {
+    "V5_WEEKLY": {
       "close": [
         14.66,
         -12.5
@@ -345,28 +553,6 @@
       "lot1": [
         14.64,
         -12.5
-      ]
-    },
-    "OIL_SNIPER": {
-      "close": [
-        16.36,
-        -13.6
-      ],
-      "open": [
-        15.51,
-        -14.2
-      ],
-      "delay1": [
-        14.09,
-        -20.2
-      ],
-      "delay2": [
-        12.96,
-        -22.2
-      ],
-      "lot1": [
-        16.33,
-        -13.6
       ]
     },
     "V4_STD": {
@@ -390,67 +576,52 @@
         13.55,
         -13.3
       ]
-    },
-    "V4_WEEKLY": {
-      "close": [
-        14.24,
-        -21.9
-      ],
-      "open": [
-        13.43,
-        -19.6
-      ],
-      "delay1": [
-        12.36,
-        -22.8
-      ],
-      "delay2": [
-        8.9,
-        -23.4
-      ],
-      "lot1": [
-        14.22,
-        -21.9
-      ]
     }
   },
   "live_2038_open": {
     "OIL_STD": {
       "mkt_ret_pct": 33.1,
       "mkt_mdd_pct": -10.0,
+      "mkt_orders": 15,
+      "nav_ret_pct": 44.8,
+      "nav_mdd_pct": -9.4
+    },
+    "OIL_AGG": {
+      "mkt_ret_pct": 48.5,
+      "mkt_mdd_pct": -13.3,
+      "mkt_orders": 15,
+      "nav_ret_pct": 67.7,
+      "nav_mdd_pct": -12.8
+    },
+    "OIL_WEEKLY": {
+      "mkt_ret_pct": 23.1,
+      "mkt_mdd_pct": -8.1,
+      "mkt_orders": 10,
+      "nav_ret_pct": 30.5,
+      "nav_mdd_pct": -9.3
+    },
+    "OIL_SNIPER": {
+      "mkt_ret_pct": 35.6,
+      "mkt_mdd_pct": -11.6,
+      "mkt_orders": 13,
+      "nav_ret_pct": 57.7,
+      "nav_mdd_pct": -11.0
+    },
+    "V6_STD": {
+      "mkt_ret_pct": 33.1,
+      "mkt_mdd_pct": -10.0,
+      "mkt_orders": 15,
+      "nav_ret_pct": 44.8,
+      "nav_mdd_pct": -9.4
+    },
+    "V5_STD": {
+      "mkt_ret_pct": 33.1,
+      "mkt_mdd_pct": -10.0,
       "mkt_orders": 16,
       "nav_ret_pct": 44.6,
       "nav_mdd_pct": -9.5
     },
-    "OIL_AGG": {
-      "mkt_ret_pct": 48.3,
-      "mkt_mdd_pct": -13.3,
-      "mkt_orders": 16,
-      "nav_ret_pct": 67.5,
-      "nav_mdd_pct": -13.0
-    },
-    "OIL_WEEKLY": {
-      "mkt_ret_pct": 44.8,
-      "mkt_mdd_pct": -8.1,
-      "mkt_orders": 8,
-      "nav_ret_pct": 51.3,
-      "nav_mdd_pct": -9.6
-    },
-    "OIL_SNIPER": {
-      "mkt_ret_pct": 40.4,
-      "mkt_mdd_pct": -11.6,
-      "mkt_orders": 13,
-      "nav_ret_pct": 56.2,
-      "nav_mdd_pct": -11.3
-    },
     "V4_STD": {
-      "mkt_ret_pct": 31.3,
-      "mkt_mdd_pct": -9.5,
-      "mkt_orders": 11,
-      "nav_ret_pct": 41.9,
-      "nav_mdd_pct": -9.5
-    },
-    "V3_STD": {
       "mkt_ret_pct": 31.3,
       "mkt_mdd_pct": -9.5,
       "mkt_orders": 11,
@@ -460,92 +631,116 @@
   },
   "day_luck": {
     "weekly": [
-      10.99,
-      14.66,
-      12.41
+      11.04,
+      12.81,
+      12.02
     ],
     "weekly_by_day": [
-      14.66,
-      12.39,
-      10.99,
-      11.54,
-      12.47
+      12.69,
+      11.18,
+      11.04,
+      12.81,
+      12.4
     ],
     "weekly_mdd_by_day": [
-      -12.5,
-      -13.2,
-      -22.0,
-      -20.5,
-      -20.7
+      -10.2,
+      -11.7,
+      -10.4,
+      -9.9,
+      -10.4
     ],
-    "weekly_mdd_mean": -17.8,
-    "weekly_sharpe_mean": 0.8,
+    "weekly_mdd_mean": -10.5,
+    "weekly_mdd_worst": -11.7,
+    "weekly_sharpe_mean": 0.93,
+    "weekly_calmar_mean": 1.15,
+    "v5_gtc_mean_cagr": 12.41,
+    "v5_gtc_mean_mdd": -17.8,
+    "v5_gtc_worst_mdd": -22.0,
+    "v5_gtc_mean_calmar": 0.75,
     "v4_pure_weekly_mean_cagr": 11.4,
     "v4_pure_weekly_mean_mdd": -22.0
   },
   "anti_overfit": {
-    "n_trials_honest": 65,
+    "n_trials_honest": 95,
     "psr_dsr_emp": {
-      "sr_ann": 0.95,
-      "skew": 4.46,
-      "kurt": 103.1,
+      "sr_ann": 1.01,
+      "skew": 5.28,
+      "kurt": 124.6,
       "psr_pct": 100.0,
-      "dsr_pct": 99.8,
-      "sr_star_ann": 0.21
+      "dsr_pct": 99.9,
+      "sr_star_ann": 0.24
     },
     "psr_dsr_null": {
+      "sr_ann": 1.01,
+      "skew": 5.28,
+      "kurt": 124.6,
+      "psr_pct": 100.0,
+      "dsr_pct": 88.6,
+      "sr_star_ann": 0.71
+    },
+    "v6_dsr_null": {
+      "sr_ann": 1.0,
+      "skew": 4.89,
+      "kurt": 113.5,
+      "psr_pct": 100.0,
+      "dsr_pct": 87.6,
+      "sr_star_ann": 0.71
+    },
+    "v5_dsr_null": {
       "sr_ann": 0.95,
       "skew": 4.46,
       "kurt": 103.1,
       "psr_pct": 100.0,
-      "dsr_pct": 86.1,
-      "sr_star_ann": 0.67
+      "dsr_pct": 82.5,
+      "sr_star_ann": 0.71
     },
     "v4_dsr_null": {
       "sr_ann": 0.91,
       "skew": 3.98,
       "kurt": 98.8,
       "psr_pct": 100.0,
-      "dsr_pct": 81.8,
-      "sr_star_ann": 0.67
-    },
-    "v3_dsr_null": {
-      "sr_ann": 0.88,
-      "skew": 3.8,
-      "kurt": 94.4,
-      "psr_pct": 100.0,
-      "dsr_pct": 78.4,
-      "sr_star_ann": 0.67
+      "dsr_pct": 77.6,
+      "sr_star_ann": 0.71
     },
     "cscv_s10": {
       "m_configs": 36,
       "s_blocks": 10,
       "splits": 252,
-      "pbo_pct": 12.7,
-      "median_oos_sharpe": 0.91,
+      "pbo_pct": 5.6,
+      "median_oos_sharpe": 0.95,
       "prob_pos_oos_pct": 100.0
     },
     "cscv_s8": {
       "m_configs": 36,
       "s_blocks": 8,
       "splits": 70,
-      "pbo_pct": 11.4,
-      "median_oos_sharpe": 0.9,
+      "pbo_pct": 12.9,
+      "median_oos_sharpe": 0.99,
       "prob_pos_oos_pct": 100.0
     },
     "cscv_m72_s10": {
       "m_configs": 72,
       "s_blocks": 10,
       "splits": 252,
-      "pbo_pct": 14.7,
-      "median_oos_sharpe": 0.89,
+      "pbo_pct": 4.0,
+      "median_oos_sharpe": 0.95,
       "prob_pos_oos_pct": 100.0
     },
     "walk_forward_2008_2026": {
       "wf_blind": {
-        "cagr": 8.77,
-        "maxdd": -25.9,
-        "sharpe": 0.66
+        "cagr": 8.78,
+        "maxdd": -21.9,
+        "sharpe": 0.7
+      },
+      "v7_fixed": {
+        "cagr": 8.9,
+        "maxdd": -21.9,
+        "sharpe": 0.71
+      },
+      "v6_fixed": {
+        "cagr": 9.1,
+        "maxdd": -23.1,
+        "sharpe": 0.7
       },
       "v5_fixed": {
         "cagr": 8.91,
@@ -556,75 +751,88 @@
         "cagr": 8.55,
         "maxdd": -26.5,
         "sharpe": 0.64
-      },
-      "v3_fixed": {
-        "cagr": 8.31,
-        "maxdd": -26.4,
-        "sharpe": 0.62
       }
     },
     "bootstrap": {
+      "vs_v6": {
+        "mean_diff_pp": -0.18,
+        "p5_pp": -0.73,
+        "p50_pp": -0.16,
+        "p95_pp": 0.32,
+        "prob_beat_pct": 28.37,
+        "dd_median_pp": 0.46,
+        "dd_shallower_pct": 84.6
+      },
+      "vs_v5": {
+        "mean_diff_pp": 0.32,
+        "p5_pp": -1.24,
+        "p50_pp": 0.33,
+        "p95_pp": 1.84,
+        "prob_beat_pct": 64.33,
+        "dd_median_pp": 1.47,
+        "dd_shallower_pct": 85.13
+      },
       "vs_v4": {
-        "mean_diff_pp": 0.49,
-        "p5_pp": 0.0,
-        "p50_pp": 0.45,
-        "p95_pp": 1.19,
-        "prob_beat_pct": 95.63,
-        "dd_median_pp": 0.0,
-        "dd_shallower_pct": 73.7
+        "mean_diff_pp": 0.81,
+        "p5_pp": -0.83,
+        "p50_pp": 0.79,
+        "p95_pp": 2.39,
+        "prob_beat_pct": 80.1,
+        "dd_median_pp": 2.11,
+        "dd_shallower_pct": 89.53
       },
       "vs_v3": {
-        "mean_diff_pp": 0.87,
-        "p5_pp": -0.03,
-        "p50_pp": 0.84,
-        "p95_pp": 1.87,
-        "prob_beat_pct": 94.23,
-        "dd_median_pp": 1.01,
-        "dd_shallower_pct": 81.07
+        "mean_diff_pp": 1.19,
+        "p5_pp": -0.61,
+        "p50_pp": 1.18,
+        "p95_pp": 2.97,
+        "prob_beat_pct": 87.13,
+        "dd_median_pp": 3.04,
+        "dd_shallower_pct": 93.43
       },
       "vs_v2": {
-        "mean_diff_pp": 1.91,
-        "p5_pp": -0.67,
-        "p50_pp": 1.91,
-        "p95_pp": 4.51,
+        "mean_diff_pp": 2.23,
+        "p5_pp": -0.68,
+        "p50_pp": 2.23,
+        "p95_pp": 5.32,
         "prob_beat_pct": 89.33,
-        "dd_median_pp": 8.33,
-        "dd_shallower_pct": 99.03
+        "dd_median_pp": 10.19,
+        "dd_shallower_pct": 99.87
       },
       "vs_v1": {
-        "mean_diff_pp": 4.55,
-        "p5_pp": -1.61,
-        "p50_pp": 4.7,
-        "p95_pp": 10.4,
-        "prob_beat_pct": 89.8,
-        "dd_median_pp": 22.01,
+        "mean_diff_pp": 4.87,
+        "p5_pp": -1.49,
+        "p50_pp": 4.99,
+        "p95_pp": 10.91,
+        "prob_beat_pct": 90.17,
+        "dd_median_pp": 23.75,
         "dd_shallower_pct": 99.97
       },
       "vs_bh50": {
-        "mean_diff_pp": 18.32,
-        "p5_pp": 11.3,
-        "p50_pp": 18.21,
-        "p95_pp": 25.73,
+        "mean_diff_pp": 18.63,
+        "p5_pp": 11.69,
+        "p50_pp": 18.55,
+        "p95_pp": 25.91,
         "prob_beat_pct": 100.0,
-        "dd_median_pp": 31.84,
-        "dd_shallower_pct": 99.43
+        "dd_median_pp": 33.58,
+        "dd_shallower_pct": 99.7
       },
       "vs_old": {
-        "mean_diff_pp": 12.28,
-        "p5_pp": 3.21,
-        "p50_pp": 12.38,
-        "p95_pp": 21.23,
-        "prob_beat_pct": 98.5,
-        "dd_median_pp": 38.12,
+        "mean_diff_pp": 12.6,
+        "p5_pp": 3.85,
+        "p50_pp": 12.74,
+        "p95_pp": 21.26,
+        "prob_beat_pct": 98.83,
+        "dd_median_pp": 39.99,
         "dd_shallower_pct": 100.0
       },
       "vs_bh100": {
-        "mean_diff_pp": 24.15,
-        "p5_pp": -8.94,
-        "p50_pp": 26.28,
-        "p95_pp": 50.51,
-        "prob_beat_pct": 90.33,
-        "dd_median_pp": 78.71,
+        "mean_diff_pp": 24.47,
+        "p5_pp": -8.26,
+        "p50_pp": 26.77,
+        "p95_pp": 51.0,
+        "prob_beat_pct": 90.5,
+        "dd_median_pp": 80.64,
         "dd_shallower_pct": 100.0
       }
     }
@@ -634,44 +842,44 @@
       "市场状态": "低波慢牛 (RV60<54% & >SMA200 · 自适应生效区)",
       "天数": 698,
       "占比%": 22.7,
+      "V7年化%": 12.8,
+      "V7夏普": 0.92,
+      "V7均仓%": 19.0,
       "V5年化%": 11.23,
       "V5夏普": 0.82,
-      "V5均仓%": 18.8,
-      "V4年化%": 11.23,
-      "V4夏普": 0.82,
       "BH100年化%": -10.55
     },
     {
       "市场状态": "高波急牛 (RV60>=54% & >SMA200 · 封顶1.35x+战飙1.60x)",
       "天数": 813,
       "占比%": 26.5,
+      "V7年化%": 45.98,
+      "V7夏普": 1.72,
+      "V7均仓%": 18.6,
       "V5年化%": 43.62,
       "V5夏普": 1.65,
-      "V5均仓%": 19.0,
-      "V4年化%": 41.3,
-      "V4夏普": 1.55,
       "BH100年化%": 52.5
     },
     {
       "市场状态": "温和熊/震荡 (RV60<54% & <=SMA200)",
       "天数": 288,
       "占比%": 9.4,
+      "V7年化%": 5.19,
+      "V7夏普": 1.44,
+      "V7均仓%": 1.8,
       "V5年化%": 7.4,
       "V5夏普": 1.61,
-      "V5均仓%": 2.8,
-      "V4年化%": 7.4,
-      "V4夏普": 1.61,
       "BH100年化%": -60.56
     },
     {
       "市场状态": "高波熊/崩盘 (RV60>=54% & <=SMA200)",
       "天数": 1271,
       "占比%": 41.4,
+      "V7年化%": 0.53,
+      "V7夏普": 0.14,
+      "V7均仓%": 2.6,
       "V5年化%": 1.24,
       "V5夏普": 0.19,
-      "V5均仓%": 5.2,
-      "V4年化%": 1.24,
-      "V4夏普": 0.19,
       "BH100年化%": -25.84
     }
   ],
@@ -704,6 +912,56 @@
   },
   "tail_risk_scorecard": {
     "OIL_STD": {
+      "sortino": 1.8,
+      "cvar95_pct": -1.93,
+      "cvar99_pct": -3.68,
+      "ulcer_pct": 5.33,
+      "martin": 2.7,
+      "omega": 1.49,
+      "max_recovery_days": 469,
+      "tail_ratio": 1.43
+    },
+    "OIL_AGG": {
+      "sortino": 1.83,
+      "cvar95_pct": -2.68,
+      "cvar99_pct": -5.11,
+      "ulcer_pct": 7.29,
+      "martin": 2.78,
+      "omega": 1.5,
+      "max_recovery_days": 469,
+      "tail_ratio": 1.41
+    },
+    "OIL_WEEKLY": {
+      "sortino": 1.68,
+      "cvar95_pct": -1.8,
+      "cvar99_pct": -3.58,
+      "ulcer_pct": 5.3,
+      "martin": 2.39,
+      "omega": 1.48,
+      "max_recovery_days": 468,
+      "tail_ratio": 1.57
+    },
+    "OIL_SNIPER": {
+      "sortino": 1.88,
+      "cvar95_pct": -2.22,
+      "cvar99_pct": -4.33,
+      "ulcer_pct": 6.12,
+      "martin": 2.85,
+      "omega": 1.56,
+      "max_recovery_days": 604,
+      "tail_ratio": 1.69
+    },
+    "V6_STD": {
+      "sortino": 1.76,
+      "cvar95_pct": -2.02,
+      "cvar99_pct": -3.8,
+      "ulcer_pct": 5.58,
+      "martin": 2.61,
+      "omega": 1.47,
+      "max_recovery_days": 465,
+      "tail_ratio": 1.39
+    },
+    "V5_STD": {
       "sortino": 1.63,
       "cvar95_pct": -2.15,
       "cvar99_pct": -3.95,
@@ -713,17 +971,7 @@
       "max_recovery_days": 462,
       "tail_ratio": 1.3
     },
-    "OIL_AGG": {
-      "sortino": 1.67,
-      "cvar95_pct": -2.97,
-      "cvar99_pct": -5.46,
-      "ulcer_pct": 7.77,
-      "martin": 2.56,
-      "omega": 1.44,
-      "max_recovery_days": 462,
-      "tail_ratio": 1.29
-    },
-    "OIL_WEEKLY": {
+    "V5_WEEKLY": {
       "sortino": 1.68,
       "cvar95_pct": -2.15,
       "cvar99_pct": -4.08,
@@ -732,16 +980,6 @@
       "omega": 1.46,
       "max_recovery_days": 462,
       "tail_ratio": 1.32
-    },
-    "OIL_SNIPER": {
-      "sortino": 1.62,
-      "cvar95_pct": -2.53,
-      "cvar99_pct": -4.7,
-      "ulcer_pct": 6.66,
-      "martin": 2.46,
-      "omega": 1.44,
-      "max_recovery_days": 462,
-      "tail_ratio": 1.34
     },
     "V4_STD": {
       "sortino": 1.52,
@@ -809,50 +1047,60 @@
     "avg_block": 20,
     "pairwise": {
       "Cash_0%": {
-        "log_diff_ann_pp": 13.19,
-        "t_stat": 3.19,
-        "p_value": 0.0018
+        "log_diff_ann_pp": 13.45,
+        "t_stat": 3.29,
+        "p_value": 0.0022
       },
       "BH_50%": {
-        "log_diff_ann_pp": 17.19,
-        "t_stat": 4.3,
+        "log_diff_ann_pp": 17.46,
+        "t_stat": 4.4,
         "p_value": 0.0
       },
       "BH_100%": {
-        "log_diff_ann_pp": 25.65,
-        "t_stat": 1.24,
-        "p_value": 0.113
+        "log_diff_ann_pp": 25.91,
+        "t_stat": 1.25,
+        "p_value": 0.1108
       },
       "V1_STD": {
-        "log_diff_ann_pp": 4.08,
-        "t_stat": 1.27,
-        "p_value": 0.104
+        "log_diff_ann_pp": 4.35,
+        "t_stat": 1.32,
+        "p_value": 0.0966
       },
       "V2_STD": {
-        "log_diff_ann_pp": 1.72,
+        "log_diff_ann_pp": 1.98,
         "t_stat": 1.31,
-        "p_value": 0.0972
+        "p_value": 0.0922
       },
       "V3_STD": {
-        "log_diff_ann_pp": 0.76,
-        "t_stat": 1.56,
-        "p_value": 0.0666
+        "log_diff_ann_pp": 1.03,
+        "t_stat": 1.12,
+        "p_value": 0.1268
       },
       "V4_STD": {
-        "log_diff_ann_pp": 0.43,
-        "t_stat": 1.29,
-        "p_value": 0.104
+        "log_diff_ann_pp": 0.7,
+        "t_stat": 0.83,
+        "p_value": 0.1946
+      },
+      "V5_STD": {
+        "log_diff_ann_pp": 0.27,
+        "t_stat": 0.35,
+        "p_value": 0.3594
+      },
+      "V6_STD": {
+        "log_diff_ann_pp": -0.16,
+        "t_stat": -0.62,
+        "p_value": 0.7366
       }
     },
     "family": {
       "vs_cash": {
         "m_models": 72,
-        "max_t": 3.19,
-        "p_value": 0.0042
+        "max_t": 3.29,
+        "p_value": 0.0036
       },
       "vs_bh50": {
         "m_models": 72,
-        "max_t": 4.3,
+        "max_t": 4.4,
         "p_value": 0.0
       }
     }
@@ -892,15 +1140,163 @@
       "dubai_vs_wti_basis_pp": 14.7
     },
     "tax_drag": {
-      "pretax_cagr_pct": 17.77,
-      "pretax_final_man": 780.6,
-      "tokutei_cagr_pct": 14.06,
-      "tokutei_final_man": 521.8,
-      "tokutei_tax_paid_man": 109.1,
-      "tokutei_drag_pp": -3.72,
-      "carry3y_cagr_pct": 14.15,
-      "carry3y_final_man": 527.3,
-      "carry3y_savings_pp": 0.09
+      "pretax_cagr_pct": 18.12,
+      "pretax_final_man": 810.1,
+      "tokutei_cagr_pct": 14.36,
+      "tokutei_final_man": 539.6,
+      "tokutei_tax_paid_man": 113.5,
+      "tokutei_drag_pp": -3.76,
+      "carry3y_cagr_pct": 14.44,
+      "carry3y_final_man": 544.0,
+      "carry3y_savings_pp": 0.07
+    }
+  },
+  "rolling_and_mc": {
+    "rolling": {
+      "12.6y": {
+        "1y": {
+          "win_rate_pct": 84.4,
+          "median_pct": 7.2,
+          "p05_pct": -1.7,
+          "min_pct": -9.8,
+          "max_pct": 98.0
+        },
+        "2y": {
+          "win_rate_pct": 93.3,
+          "median_pct": 25.7,
+          "p05_pct": -0.6,
+          "min_pct": -7.2,
+          "max_pct": 155.3
+        },
+        "3y": {
+          "win_rate_pct": 99.7,
+          "median_pct": 36.8,
+          "p05_pct": 10.9,
+          "min_pct": -1.5,
+          "max_pct": 173.9
+        },
+        "5y": {
+          "win_rate_pct": 100.0,
+          "median_pct": 163.4,
+          "p05_pct": 27.9,
+          "min_pct": 24.6,
+          "max_pct": 235.1
+        }
+      },
+      "24.8y": {
+        "1y": {
+          "win_rate_pct": 66.5,
+          "median_pct": 2.1,
+          "p05_pct": -7.6,
+          "min_pct": -17.6,
+          "max_pct": 98.0
+        },
+        "2y": {
+          "win_rate_pct": 66.5,
+          "median_pct": 5.6,
+          "p05_pct": -9.0,
+          "min_pct": -18.5,
+          "max_pct": 155.3
+        },
+        "3y": {
+          "win_rate_pct": 67.6,
+          "median_pct": 14.4,
+          "p05_pct": -8.5,
+          "min_pct": -19.3,
+          "max_pct": 173.9
+        },
+        "5y": {
+          "win_rate_pct": 75.2,
+          "median_pct": 20.0,
+          "p05_pct": -11.5,
+          "min_pct": -20.0,
+          "max_pct": 235.1
+        }
+      }
+    },
+    "monte_carlo": {
+      "3y": {
+        "paths": 10000,
+        "p05_man": 104.1,
+        "p25_man": 125.1,
+        "p50_man": 146.7,
+        "p75_man": 176.0,
+        "p95_man": 235.9,
+        "prob_loss_pct": 3.05,
+        "prob_mdd_gt15_pct": 11.2,
+        "prob_mdd_gt20_pct": 1.6,
+        "median_mdd_pct": -10.2
+      },
+      "5y": {
+        "paths": 10000,
+        "p05_man": 119.2,
+        "p25_man": 154.8,
+        "p50_man": 191.2,
+        "p75_man": 239.7,
+        "p95_man": 345.2,
+        "prob_loss_pct": 0.76,
+        "prob_mdd_gt15_pct": 21.1,
+        "prob_mdd_gt20_pct": 4.1,
+        "median_mdd_pct": -11.9
+      }
+    }
+  },
+  "cost_ohlc_tlh": {
+    "cost_frontier": [
+      {
+        "cost_pct": 0.1,
+        "cagr_pct": 14.36,
+        "maxdd_pct": -10.3,
+        "sharpe": 1.01,
+        "final_man": 539.6
+      },
+      {
+        "cost_pct": 0.25,
+        "cagr_pct": 13.88,
+        "maxdd_pct": -10.7,
+        "sharpe": 0.98,
+        "final_man": 511.6
+      },
+      {
+        "cost_pct": 0.5,
+        "cagr_pct": 13.08,
+        "maxdd_pct": -11.4,
+        "sharpe": 0.93,
+        "final_man": 468.4
+      },
+      {
+        "cost_pct": 1.0,
+        "cagr_pct": 11.51,
+        "maxdd_pct": -12.7,
+        "sharpe": 0.84,
+        "final_man": 393.0
+      },
+      {
+        "cost_pct": 1.5,
+        "cagr_pct": 9.93,
+        "maxdd_pct": -14.1,
+        "sharpe": 0.73,
+        "final_man": 328.5
+      },
+      {
+        "cost_pct": 2.0,
+        "cagr_pct": 8.36,
+        "maxdd_pct": -16.3,
+        "sharpe": 0.63,
+        "final_man": 274.2
+      }
+    ],
+    "ohlc_wick_audit": {
+      "live_days": 405,
+      "invested_days": 74,
+      "close_breaks": 2,
+      "open_gap_through_breaks": 2,
+      "intraday_wick_false_hits": 1
+    },
+    "dec_tlh_audit": {
+      "late_dec_invested_days": 34,
+      "tlh_trigger_events_12y": 0,
+      "note": "趋势严守 L10 离场线，12.6 年从未在 12 月下旬深套浮亏持仓过年（损出し触发 0 次）。"
     }
   },
   "synergy_scheme_a": {
@@ -908,8 +1304,8 @@
       "start": "2014-06-02",
       "end": "2026-12-24",
       "days": 3070,
-      "corr_all": 0.061,
-      "corr_stress": 0.042,
+      "corr_all": 0.063,
+      "corr_stress": 0.04,
       "rows": [
         {
           "core_pct": 100,
@@ -924,62 +1320,62 @@
         {
           "core_pct": 90,
           "oil_pct": 10,
-          "cagr": 15.57,
-          "maxdd": -25.8,
+          "cagr": 15.61,
+          "maxdd": -26.0,
           "vol": 17.2,
           "sharpe": 0.93,
           "calmar": 0.6,
-          "ret_2022": -1.6
+          "ret_2022": -1.2
         },
         {
           "core_pct": 85,
           "oil_pct": 15,
-          "cagr": 15.61,
-          "maxdd": -24.3,
+          "cagr": 15.67,
+          "maxdd": -24.7,
           "vol": 16.4,
           "sharpe": 0.97,
-          "calmar": 0.64,
-          "ret_2022": 1.0
+          "calmar": 0.63,
+          "ret_2022": 1.6
         },
         {
           "core_pct": 80,
           "oil_pct": 20,
-          "cagr": 15.64,
-          "maxdd": -23.3,
+          "cagr": 15.71,
+          "maxdd": -23.5,
           "vol": 15.6,
-          "sharpe": 1.01,
+          "sharpe": 1.02,
           "calmar": 0.67,
-          "ret_2022": 3.7
+          "ret_2022": 4.5
         },
         {
           "core_pct": 75,
           "oil_pct": 25,
-          "cagr": 15.65,
-          "maxdd": -22.4,
+          "cagr": 15.74,
+          "maxdd": -22.6,
           "vol": 14.9,
-          "sharpe": 1.05,
+          "sharpe": 1.06,
           "calmar": 0.7,
-          "ret_2022": 6.4
+          "ret_2022": 7.5
         },
         {
           "core_pct": 70,
           "oil_pct": 30,
-          "cagr": 15.65,
-          "maxdd": -21.5,
-          "vol": 14.3,
-          "sharpe": 1.09,
+          "cagr": 15.76,
+          "maxdd": -21.7,
+          "vol": 14.2,
+          "sharpe": 1.1,
           "calmar": 0.73,
-          "ret_2022": 9.1
+          "ret_2022": 10.5
         },
         {
           "core_pct": 0,
           "oil_pct": 100,
-          "cagr": 14.06,
-          "maxdd": -13.3,
-          "vol": 15.1,
-          "sharpe": 0.95,
-          "calmar": 1.06,
-          "ret_2022": 52.3
+          "cagr": 14.36,
+          "maxdd": -10.3,
+          "vol": 14.3,
+          "sharpe": 1.01,
+          "calmar": 1.39,
+          "ret_2022": 57.8
         }
       ]
     },
@@ -987,8 +1383,8 @@
       "start": "2014-06-02",
       "end": "2026-12-24",
       "days": 3070,
-      "corr_all": 0.061,
-      "corr_stress": 0.041,
+      "corr_all": 0.062,
+      "corr_stress": 0.039,
       "rows": [
         {
           "core_pct": 100,
@@ -1003,62 +1399,62 @@
         {
           "core_pct": 90,
           "oil_pct": 10,
-          "cagr": 16.26,
-          "maxdd": -25.7,
+          "cagr": 16.3,
+          "maxdd": -26.0,
           "vol": 17.3,
           "sharpe": 0.96,
           "calmar": 0.63,
-          "ret_2022": 0.4
+          "ret_2022": 1.0
         },
         {
           "core_pct": 85,
           "oil_pct": 15,
-          "cagr": 16.63,
-          "maxdd": -24.7,
+          "cagr": 16.7,
+          "maxdd": -24.8,
           "vol": 16.6,
-          "sharpe": 1.01,
+          "sharpe": 1.02,
           "calmar": 0.67,
-          "ret_2022": 4.1
+          "ret_2022": 4.9
         },
         {
           "core_pct": 80,
           "oil_pct": 20,
-          "cagr": 16.99,
-          "maxdd": -23.9,
+          "cagr": 17.08,
+          "maxdd": -24.1,
           "vol": 16.0,
-          "sharpe": 1.06,
+          "sharpe": 1.07,
           "calmar": 0.71,
-          "ret_2022": 7.8
+          "ret_2022": 9.0
         },
         {
           "core_pct": 75,
           "oil_pct": 25,
-          "cagr": 17.32,
-          "maxdd": -23.1,
-          "vol": 15.5,
-          "sharpe": 1.11,
+          "cagr": 17.43,
+          "maxdd": -23.4,
+          "vol": 15.4,
+          "sharpe": 1.12,
           "calmar": 0.75,
-          "ret_2022": 11.7
+          "ret_2022": 13.2
         },
         {
           "core_pct": 70,
           "oil_pct": 30,
-          "cagr": 17.64,
-          "maxdd": -22.3,
-          "vol": 15.2,
-          "sharpe": 1.15,
-          "calmar": 0.79,
-          "ret_2022": 15.6
+          "cagr": 17.77,
+          "maxdd": -22.7,
+          "vol": 15.0,
+          "sharpe": 1.17,
+          "calmar": 0.78,
+          "ret_2022": 17.4
         },
         {
           "core_pct": 0,
           "oil_pct": 100,
-          "cagr": 19.86,
-          "maxdd": -18.2,
-          "vol": 21.0,
-          "sharpe": 0.97,
-          "calmar": 1.09,
-          "ret_2022": 78.6
+          "cagr": 20.22,
+          "maxdd": -14.2,
+          "vol": 19.9,
+          "sharpe": 1.02,
+          "calmar": 1.43,
+          "ret_2022": 86.3
         }
       ]
     },
@@ -1067,7 +1463,7 @@
       "end": "2026-12-24",
       "days": 6073,
       "corr_all": 0.037,
-      "corr_stress": 0.022,
+      "corr_stress": 0.021,
       "rows": [
         {
           "core_pct": 100,
@@ -1082,62 +1478,62 @@
         {
           "core_pct": 90,
           "oil_pct": 10,
-          "cagr": 11.08,
-          "maxdd": -27.8,
+          "cagr": 11.07,
+          "maxdd": -28.1,
           "vol": 16.3,
           "sharpe": 0.73,
-          "calmar": 0.4,
-          "ret_2022": -1.6
+          "calmar": 0.39,
+          "ret_2022": -1.2
         },
         {
           "core_pct": 85,
           "oil_pct": 15,
-          "cagr": 10.96,
-          "maxdd": -26.3,
+          "cagr": 10.95,
+          "maxdd": -26.6,
           "vol": 15.5,
           "sharpe": 0.75,
-          "calmar": 0.42,
-          "ret_2022": 1.0
+          "calmar": 0.41,
+          "ret_2022": 1.6
         },
         {
           "core_pct": 80,
           "oil_pct": 20,
-          "cagr": 10.83,
-          "maxdd": -24.7,
+          "cagr": 10.82,
+          "maxdd": -25.1,
           "vol": 14.8,
           "sharpe": 0.77,
-          "calmar": 0.44,
-          "ret_2022": 3.7
+          "calmar": 0.43,
+          "ret_2022": 4.5
         },
         {
           "core_pct": 75,
           "oil_pct": 25,
-          "cagr": 10.69,
-          "maxdd": -23.2,
-          "vol": 14.2,
+          "cagr": 10.68,
+          "maxdd": -23.7,
+          "vol": 14.1,
           "sharpe": 0.79,
-          "calmar": 0.46,
-          "ret_2022": 6.4
+          "calmar": 0.45,
+          "ret_2022": 7.5
         },
         {
           "core_pct": 70,
           "oil_pct": 30,
-          "cagr": 10.54,
-          "maxdd": -21.9,
+          "cagr": 10.53,
+          "maxdd": -22.2,
           "vol": 13.5,
           "sharpe": 0.81,
-          "calmar": 0.48,
-          "ret_2022": 9.1
+          "calmar": 0.47,
+          "ret_2022": 10.5
         },
         {
           "core_pct": 0,
           "oil_pct": 100,
-          "cagr": 7.26,
-          "maxdd": -25.9,
-          "vol": 14.7,
-          "sharpe": 0.55,
-          "calmar": 0.28,
-          "ret_2022": 52.3
+          "cagr": 7.24,
+          "maxdd": -21.9,
+          "vol": 13.9,
+          "sharpe": 0.57,
+          "calmar": 0.33,
+          "ret_2022": 57.8
         }
       ]
     }

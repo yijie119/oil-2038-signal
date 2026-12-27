@@ -215,18 +215,18 @@
   const CAPITAL = 1e6, DAY = 86400000, YEAR = 365.25 * DAY;
 
   const SERIES = [
-    { key: "OIL_STD",    name: "V5 2038-Std · 均衡主推 (50%)", short: "Std 50%",    color: "#d97706", width: 2.6, on: true },
-    { key: "OIL_AGG",    name: "V5 2038-Agg · 进攻卫星 (70%)", short: "Agg 70%",    color: "#dc2626", width: 2.0, on: true },
-    { key: "OIL_SNIPER", name: "V5 2038-Sniper · 严选狙击(60%)", short: "Sniper 60%", color: "#059669", width: 2.0, dash: "3 3", on: true },
-    { key: "OIL_WEEKLY", name: "V5 2038-W · 周频+逆指値(50%)", short: "周频 50%",   color: "#2563eb", width: 1.8, dash: "6 4", on: true },
-    { key: "V4_STD",     name: "参照：上代 V4 (三阶段)",        short: "上代 V4",    color: "#9333ea", width: 1.5, dash: "2 4" },
+    { key: "OIL_STD",    name: "V7 2038-Std · 均衡主推 (50%)", short: "Std 50%",    color: "#d97706", width: 2.6, on: true },
+    { key: "OIL_AGG",    name: "V7 2038-Agg · 进攻卫星 (70%)", short: "Agg 70%",    color: "#dc2626", width: 2.0, on: true },
+    { key: "OIL_SNIPER", name: "V7 2038-Sniper · 严选狙击(60%)", short: "Sniper 60%", color: "#059669", width: 2.0, dash: "3 3", on: true },
+    { key: "OIL_WEEKLY", name: "V7 2038-W · 周频+日风控(50%)",  short: "周频 50%",   color: "#2563eb", width: 1.8, dash: "6 4", on: true },
+    { key: "V5_STD",     name: "参照：上代 V5 (20>60四阶段)",    short: "上代 V5",    color: "#9333ea", width: 1.5, dash: "2 4" },
     { key: "BH100",      name: "基准：买入持有 100% 2038",     short: "买入持有",   color: "#64748b", width: 1.6, on: true },
   ];
   const MODES = [
-    { key: "OIL_STD",    tab: "Std 均衡(50%)",   title: "方案 2038-Std（V5 均衡主推 · 50%硬顶 · 四阶段递进止盈）" },
-    { key: "OIL_AGG",    tab: "Agg 进攻(70%)",   title: "方案 2038-Agg（V5 进攻卫星 · 70%硬顶 · 四阶段递进止盈）" },
-    { key: "OIL_SNIPER", tab: "Sniper 狙击(60%)", title: "方案 2038-Sniper（V5 严选狙击 · 60%硬顶 · 双门控交集）" },
-    { key: "OIL_WEEKLY", tab: "W 周频(50%)",     title: "方案 2038-W（V5 周频+逆指値 · 50%硬顶 · 周一检+日止损）" },
+    { key: "OIL_STD",    tab: "Std 均衡(50%)",   title: "方案 2038-Std（V7 均衡主推 · 50%硬顶 · 均线共振+对称包络）" },
+    { key: "OIL_AGG",    tab: "Agg 进攻(70%)",   title: "方案 2038-Agg（V7 进攻卫星 · 70%硬顶 · 均线共振+对称包络）" },
+    { key: "OIL_SNIPER", tab: "Sniper 狙击(60%)", title: "方案 2038-Sniper（V7 严选狙击 · 60%硬顶 · 双门控交集包络）" },
+    { key: "OIL_WEEKLY", tab: "W 周频(50%)",     title: "方案 2038-W（V7 周频+日度全风控 · 50%硬顶 · 周一入场+日风控）" },
   ];
   const SLOTS = [
     { id: "oil",  color: "#d97706", code: "2038", name: "2038.T 原油 2x ETN" },

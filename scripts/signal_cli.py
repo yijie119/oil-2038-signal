@@ -50,7 +50,7 @@ def round_tick(price: float, direction: str = "up") -> int:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="方案 2038 V5（四阶段递进止盈 + 周频逆指値）日本特定口座实盘信号与下单清单 CLI")
+    ap = argparse.ArgumentParser(description="方案 2038 V7（均线共振 + 对称包络 + 周频日度全风控）日本特定口座实盘信号与下单清单 CLI")
     ap.add_argument("--preset", choices=list(u.PRESET_SPECS), default="OIL_STD", help="策略版本（默认 OIL_STD）")
     ap.add_argument("--cash", type=float, default=1_000_000.0, help="当前现金 / 買付余力（円）")
     ap.add_argument("--deposit", type=float, default=0.0, help="本次追加本金（円）")
@@ -86,13 +86,15 @@ def main() -> None:
     print(f"  当前周期阶段: {ind['wave_stage']} (阶段系数 {ind['phase_scale']:.2f}x)")
     if p.get("emergency_stop"):
         print("  🚨 周频逆指値急救止损已触发（跌破 L10/L5），今日须立即清仓至 0%！")
+    elif p.get("risk_trim"):
+        print(f"  ⚡ 周频周中风控锁利已触发，今日即刻减仓至 {tw*100:.1f}%（无需等周一）！")
     print(
         f"  引擎 A · 结构大浪 HL(40/100): {'[持仓]' if hl['on'] else '[空仓]'} "
         f"(门控{'亮✓' if hl['gate_on'] else '暗✕'}: 40d低={hl['min_recent']:.0f} vs 前100d低={hl['min_prior']:.0f})"
     )
     print(
-        f"  引擎 B · 周期大浪 SMA(20>60): {'[持仓]' if ma['on'] else '[空仓]'} "
-        f"(门控{'亮✓' if ma['gate_on'] else '暗✕'}: SMA20={ma['sma_fast']:.1f} vs SMA60={ma['sma_slow']:.1f})"
+        f"  引擎 B · 周期大浪 SMA(20>100): {'[持仓]' if ma['on'] else '[空仓]'} "
+        f"(门控{'亮✓' if ma['gate_on'] else '暗✕'}: SMA20={ma['sma_fast']:.1f} vs SMA100={ma['sma_slow']:.1f})"
     )
     print(
         f"  突破与离场线: 40日高点={ch['high_enter']:.0f} ({ch['dist_high_pct']*100:+.1f}%) | "
@@ -100,8 +102,9 @@ def main() -> None:
     )
     eff_th = clx.get("eff_threshold", clx["threshold"])
     cap_th = clx.get("cap_threshold", 1.35)
+    lo_tag = " 🟡熊反70%" if cyc.get("below_sma200") else (" 🔵高位70%" if cyc["active"] else "")
     print(
-        f"  V5 四阶段风控: 周期海拔={cyc['ratio_to_sma200']:.2f}x (>{cyc['threshold']:.2f}x→70%{' 🔵' if cyc['active'] else ''}) | "
+        f"  V7 对称包络风控: 周期海拔={cyc['ratio_to_sma200']:.2f}x (<1.00x或>{cyc['threshold']:.2f}x→70%{lo_tag}) | "
         f"大5浪={clx['ratio_to_sma60']:.2f}x (动阈 {eff_th:.2f}x/顶{cap_th:.2f}x→50%{' 🔥' if clx['active'] else ''} | "
         f"战飙 {sup['threshold']:.2f}x={sup['trigger_px']:.0f}円→25%{' 🌋四分锁利!' if sup['active'] else ''})"
     )

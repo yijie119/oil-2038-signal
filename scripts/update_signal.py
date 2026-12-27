@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Standalone daily public signal exporter for Scheme 2038 V5 (4-Phase Progressive Blow-Off Harvest + Weekly GTC Stop).
+"""Standalone daily public signal exporter for Scheme 2038 V7 (Aligned SMA20>100 + Symmetric SMA200 Envelope + 4-Phase Harvest + Weekly Risk-Off Guard).
 
-Strictly reuses the audited causal V5 4-phase Wave-3/Wave-5 dual-engine logic:
+Strictly reuses the audited causal V7 Wave-3/Wave-5 dual-engine logic:
   - Engine A (Higher-Low Structure Wave): min(40d) > min(prior 100d) + Donchian(40/10)
-  - Engine B (Macro Trend Cycle Wave)   : SMA(20) > SMA(60)          + Donchian(40/10)
-  - Sniper Preset (Strict Intersection) : (HL AND SMA20>60)          + Donchian(40/10)
-  - V5 4-Phase Progressive Harvest (strictly <= max_weight, zero hysteresis):
-      * Phase 1 (Wave-3 Main Impulse): 1.00x cap, exit L10
-      * Phase 2 (Late Super-Cycle Altitude, Close > 1.75*SMA200): 0.70x cap, exit L10
+  - Engine B (Macro Trend Cycle Wave)   : SMA(20) > SMA(100)         + Donchian(40/10)  [V6 aligned 100d horizon]
+  - Sniper Preset (Strict Intersection) : (HL AND SMA20>100)         + Donchian(40/10)
+  - V7 Symmetric SMA200 Cycle Envelope + 4-Phase Progressive Harvest (strictly <= max_weight, zero hysteresis):
+      * Phase 0 (V7 Bear-Market Wave-1 Probe, Close < 1.00*SMA200): 0.70x cap, exit L10
+      * Phase 1 (Prime Wave-3 Sweet Spot, 1.00..1.75*SMA200)      : 1.00x cap, exit L10
+      * Phase 2 (Late Super-Cycle Altitude, Close > 1.75*SMA200)  : 0.70x cap, exit L10
       * Phase 3 (V4 Bounded Volatility-Adaptive Wave-5 Climax):
             Close > SMA60 * min(1.35, 1.0 + 0.65 * max(RV60, 0.25)) -> 0.50x cap, exit L5
       * Phase 4 (V5 Super-Climax War-Spike Harvest):
             Close > SMA60 * 1.60 -> 0.25x cap (75% locked in JPY cash), exit L5
-  - V5 Weekly GTC Preset (OIL_WEEKLY): Monday entry/trim + immediate daily L10/L5 stop exit (逆指値)
+  - V7 Weekly Risk-Off Guard Preset (OIL_WEEKLY): Monday entry/scale-up + immediate daily execution of ANY risk-off trim or L10/L5 stop
 Outputs ONLY public market signal data to docs/signal_latest.json (ZERO personal data).
 """
 from __future__ import annotations
@@ -32,23 +33,25 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "docs" / "signal_latest.json"
 NOMURA_2038_XLSX_URL = "https://nextnotes.com/lineup/detail/file/note_data2038.xlsx"
 
-# V5 4-Phase Progressive Harvest Wave-3/Wave-5 parameters (verified bit-for-bit against research/backtest.py)
+# V7 Symmetric Cycle Envelope + 4-Phase Wave-3/Wave-5 parameters (verified bit-for-bit against research/backtest.py)
 HL_RECENT = 40
 HL_PRIOR = 100
 GATE_FAST = 20
-GATE_SLOW = 60
+GATE_SLOW = 100             # V6/V7 aligned 100d macro trend horizon (center of 60d flat plateau 90..140)
 DONCH_ENTER = 40
 DONCH_EXIT = 10
 CLIMAX_MA = 60
 CLIMAX_MULT = 1.35          # Phase 3 hard upper cap during high-vol/crisis spikes
 CLIMAX_RV_WINDOW = 60       # realized vol window matching CLIMAX_MA
-CLIMAX_RV_Z = 0.65          # V4/V5 Brownian-scaled slope (~2.3σ calm-bull detection)
+CLIMAX_RV_Z = 0.65          # V4/V5/V7 Brownian-scaled slope (~2.3σ calm-bull detection)
 CLIMAX_RV_FLOOR = 0.25      # protective vol floor preventing ultra-low-vol whipsaw
 CLIMAX_EXIT = 5
 CLIMAX_SCALE = 0.50
-SUPER_CLIMAX_MULT = 1.60    # V5 Phase 4 extreme war-spike blow-off harvest (25pp flat plateau 1.50x..1.75x)
-SUPER_CLIMAX_SCALE = 0.25   # V5 Phase 4 quarter-runner lock (75% profit banked into JPY cash)
+SUPER_CLIMAX_MULT = 1.60    # V5/V7 Phase 4 extreme war-spike blow-off harvest (25pp flat plateau 1.50x..1.75x)
+SUPER_CLIMAX_SCALE = 0.25   # V5/V7 Phase 4 quarter-runner lock (75% profit banked into JPY cash)
 CYCLE_MA = 200
+CYCLE_LO = 1.00             # V7 symmetric lower envelope (Close < 1.00*SMA200 bear-market Wave-1 probe)
+CYCLE_LO_SCALE = 0.70       # V7 reuses 0.70x envelope scale (zero new magic constants)
 CYCLE_HI = 1.75
 CYCLE_HI_SCALE = 0.70
 DRIFT_BAND = 0.08
@@ -70,28 +73,28 @@ ASSET_META = {
 
 PRESET_SPECS = {
     "OIL_STD": {
-        "label": "方案 2038-Std · V5 均衡主推 (50%硬顶 · 四阶段递进止盈大3/5浪)",
+        "label": "方案 2038-Std · V7 均衡主推 (50%硬顶 · 均线共振+对称包络)",
         "short": "2038-Std 均衡",
         "mode": "daily",
         "max_weight": 0.50,
         "strict_and": False,
     },
     "OIL_AGG": {
-        "label": "方案 2038-Agg · V5 进攻卫星 (70%硬顶 · 四阶段递进止盈大3/5浪)",
+        "label": "方案 2038-Agg · V7 进攻卫星 (70%硬顶 · 均线共振+对称包络)",
         "short": "2038-Agg 进攻",
         "mode": "daily",
         "max_weight": 0.70,
         "strict_and": False,
     },
     "OIL_WEEKLY": {
-        "label": "方案 2038-W · V5 周频+逆指値 (50%硬顶 · 周一入场+日止损)",
+        "label": "方案 2038-W · V7 周频+日度全风控 (50%硬顶 · 周一入场+日风控)",
         "short": "2038-W 周频",
-        "mode": "weekly_gtc",
+        "mode": "weekly_risk_gtc",
         "max_weight": 0.50,
         "strict_and": False,
     },
     "OIL_SNIPER": {
-        "label": "方案 2038-Sniper · V5 严选狙击 (60%硬顶 · 双门控交集四阶段)",
+        "label": "方案 2038-Sniper · V7 严选狙击 (60%硬顶 · 双门控交集包络)",
         "short": "2038-Sniper 狙击",
         "mode": "daily",
         "max_weight": 0.60,
@@ -208,7 +211,12 @@ def rebalance_schedule(asof_date: date, months_back: int = 1, months_fwd: int = 
             seen_weeks.add(wk)
             weekly_events.append({"date": d.isoformat(), "tranche": "W", "signal_date": prev_tse_day(d).isoformat()})
 
-    return {"dual_slice": dual_events, "weekly_full": weekly_events, "weekly_gtc": weekly_events}
+    return {
+        "dual_slice": dual_events,
+        "weekly_full": weekly_events,
+        "weekly_gtc": weekly_events,
+        "weekly_risk_gtc": weekly_events,
+    }
 
 
 def compute_next_rebal_info(asof_date: date, mode: str, schedule: dict[str, list[dict]]) -> dict:
@@ -234,7 +242,7 @@ def compute_next_rebal_info(asof_date: date, mode: str, schedule: dict[str, list
         "today_weekday": wd_cn[asof_date.weekday()],
         "next_rebal_date": next_dt.isoformat() if next_dt else "",
         "next_rebal_weekday": wd_cn[next_dt.weekday()] if next_dt else "",
-        "next_rebal_label": "周一入场调仓 + 日度 L10/L5 逆指値急救止损",
+        "next_rebal_label": "周一入场调仓 + 日度全风控锁利与 L10/L5 逆指値止损",
         "trading_days_until_next": td_until,
     }
 
@@ -366,16 +374,19 @@ def compute_wave_states(
     super_climax_mult: float | None = SUPER_CLIMAX_MULT,
     super_climax_scale: float = SUPER_CLIMAX_SCALE,
     cycle_ma: int = CYCLE_MA,
+    cycle_lo: float | None = CYCLE_LO,
+    lo_scale: float = CYCLE_LO_SCALE,
     cycle_hi: float | None = CYCLE_HI,
     hi_scale: float = CYCLE_HI_SCALE,
 ) -> np.ndarray:
-    """Strictly causal V5 4-Phase Progressive-Harvest Wave-3/Wave-5 strength in [0.0, 1.0]; matches research/backtest.py bit-for-bit."""
+    """Strictly causal V7 Symmetric Cycle-Envelope + 4-Phase Wave-3/Wave-5 strength in [0.0, 1.0]; matches research/backtest.py bit-for-bit."""
     n = len(prices)
     st = np.zeros(n, dtype=float)
     s = pd.Series(prices, dtype=float)
     s_climax = s.rolling(climax_ma).mean().to_numpy()
     eff_clx = adaptive_climax_threshold(prices, climax_mult, climax_rv_window, climax_rv_z, climax_rv_floor)
-    s_cycle = s.rolling(cycle_ma).mean().to_numpy() if (cycle_hi is not None and cycle_ma > 0) else None
+    need_cyc = (cycle_hi is not None or cycle_lo is not None) and cycle_ma > 0
+    s_cycle = s.rolling(cycle_ma).mean().to_numpy() if need_cyc else None
     start = max(enter_w, exit_w, climax_exit)
     in_pos = False
     for t in range(start, n):
@@ -396,12 +407,19 @@ def compute_wave_states(
                 and s_climax[t] > 0.0
                 and px > s_climax[t] * super_climax_mult
             )
-            cyc_on = bool(
+            cyc_hi_on = bool(
                 cycle_hi is not None
                 and s_cycle is not None
                 and np.isfinite(s_cycle[t])
                 and s_cycle[t] > 0.0
                 and px > s_cycle[t] * cycle_hi
+            )
+            cyc_lo_on = bool(
+                cycle_lo is not None
+                and s_cycle is not None
+                and np.isfinite(s_cycle[t])
+                and s_cycle[t] > 0.0
+                and px < s_cycle[t] * cycle_lo
             )
             use_ext = climax_exit if (clx_on or sup_on) else exit_w
             lo = float(np.min(prices[t - use_ext : t]))
@@ -410,7 +428,9 @@ def compute_wave_states(
                 st[t] = 0.0
                 continue
             sc = 1.0
-            if cyc_on:
+            if cyc_lo_on:
+                sc = min(sc, lo_scale)
+            if cyc_hi_on:
                 sc = min(sc, hi_scale)
             if clx_on:
                 sc = min(sc, climax_scale)
@@ -426,7 +446,7 @@ def compute_engine_snapshot(
     max_weight: float,
     strict_and: bool = False,
 ) -> dict:
-    """Evaluate V5 4-Phase Progressive-Harvest Wave-3/Wave-5 engines strictly using series.iloc[: signal_idx + 1]."""
+    """Evaluate V7 Symmetric Cycle-Envelope + 4-Phase Wave-3/Wave-5 engines strictly using series.iloc[: signal_idx + 1]."""
     sub = series.iloc[: signal_idx + 1]
     arr = sub.to_numpy(dtype=float)
     n = len(arr)
@@ -478,6 +498,7 @@ def compute_engine_snapshot(
     super_climax_active = climax_ratio > SUPER_CLIMAX_MULT
     cycle_ratio = px / sma200
     cycle_active = cycle_ratio > CYCLE_HI
+    cycle_below = cycle_ratio < CYCLE_LO
 
     hi40 = float(np.max(arr[-DONCH_ENTER - 1 : -1]))
     lo10 = float(np.min(arr[-DONCH_EXIT - 1 : -1]))
@@ -501,7 +522,11 @@ def compute_engine_snapshot(
     elif strength > 0.0 and cycle_active:
         phase_code = "CYCLE_TAPER"
         phase_scale = CYCLE_HI_SCALE
-        wave_stage = "🔵 阶段2 · 周期高位降速（仓位降为七成 · 10日低点）"
+        wave_stage = "🔵 阶段2 · 周期高位降速（超1.75×SMA200 · 降为七成 + 10日低点）"
+    elif strength > 0.0 and cycle_below:
+        phase_code = "WAVE1_PROBE"
+        phase_scale = CYCLE_LO_SCALE
+        wave_stage = "🟡 阶段0 · 熊市下方试探（低于SMA200 · 自动七成仓 + 10日低点）"
     elif strength > 0.0 and ((strict_and and and_on) or (not strict_and and active_engines == 2)):
         phase_code = "WAVE3_FULL"
         phase_scale = 1.0
@@ -596,6 +621,10 @@ def compute_engine_snapshot(
             "hi_scale": CYCLE_HI_SCALE,
             "trigger_px": round(sma200 * CYCLE_HI, 2),
             "active": cycle_active,
+            "lo_threshold": CYCLE_LO,
+            "lo_scale": CYCLE_LO_SCALE,
+            "lo_trigger_px": round(sma200 * CYCLE_LO, 2),
+            "below_sma200": cycle_below,
         },
         "metrics": {
             "2038": {
@@ -811,6 +840,7 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
         next_info = compute_next_rebal_info(asof_date, mode, schedule)
         blockers: list[str] = []
         emergency_stop = False
+        risk_trim = False
         live_snap = compute_engine_snapshot(sig_s, cal["daily_idx"], mw, strict_and=strict_and)
 
         if mode == "daily":
@@ -825,30 +855,41 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
                 blockers.append(f"信号日 {snap_now['signal_date']} 缺少 2038 收盘价")
             tr_a, tr_b = snap_now, None
         else:
-            # weekly_gtc: Monday entry/trim + immediate mid-week GTC L10/L5 stop exit
+            # weekly_risk_gtc (V7): Monday entry/scale-up + immediate daily execution of ANY risk-off trim or L10/L5 stop
             snap_wk = compute_engine_snapshot(sig_s, cal["wk_idx"], mw, strict_and=strict_and)
             prev_wk_idx = max(CYCLE_MA, cal["wk_idx"] - 5)
             snap_prev = compute_engine_snapshot(sig_s, prev_wk_idx, mw, strict_and=strict_and)
             target_w = dict(snap_wk["weights"])
             prev_w = dict(snap_prev["weights"])
             is_rebal = cal["is_week_first_day"]
-            if mode == "weekly_gtc" and (not cal["is_week_first_day"]) and target_w["2038"] > 1e-9:
-                # Check if any day strictly after Monday's signal triggered GTC stop (0%)
-                stopped_before_today = False
+            if mode in ("weekly_gtc", "weekly_risk_gtc") and (not cal["is_week_first_day"]) and target_w["2038"] > 1e-9:
+                cur_wk_w = float(target_w["2038"])
                 for chk_i in range(cal["wk_idx"] + 1, cal["daily_idx"]):
-                    if compute_engine_snapshot(sig_s, chk_i, mw, strict_and=strict_and)["weights"]["2038"] <= 1e-9:
-                        stopped_before_today = True
+                    chk_w = float(compute_engine_snapshot(sig_s, chk_i, mw, strict_and=strict_and)["weights"]["2038"])
+                    if mode == "weekly_risk_gtc":
+                        cur_wk_w = min(cur_wk_w, chk_w)
+                    elif chk_w <= 1e-9:
+                        cur_wk_w = 0.0
                         break
-                if stopped_before_today:
+                live_w = float(live_snap["weights"]["2038"])
+                if cur_wk_w <= 1e-9:
                     target_w = {"2038": 0.0}
                     prev_w = {"2038": 0.0}
-                elif live_snap["weights"]["2038"] <= 1e-9:
-                    prev_w = dict(target_w)
+                elif live_w <= 1e-9:
+                    prev_w = {"2038": round(cur_wk_w, 6)}
                     target_w = {"2038": 0.0}
                     emergency_stop = True
                     is_rebal = is_open
+                elif mode == "weekly_risk_gtc" and live_w < cur_wk_w - 1e-6:
+                    prev_w = {"2038": round(cur_wk_w, 6)}
+                    target_w = {"2038": round(live_w, 6)}
+                    risk_trim = True
+                    is_rebal = is_open
+                else:
+                    target_w = {"2038": round(cur_wk_w, 6)}
+                    prev_w = {"2038": round(cur_wk_w, 6)}
             signal_changed = abs(target_w["2038"] - prev_w["2038"]) > 1e-6
-            sig_ts = pd.Timestamp(live_snap["signal_date"] if emergency_stop else snap_wk["signal_date"])
+            sig_ts = pd.Timestamp(live_snap["signal_date"] if (emergency_stop or risk_trim) else snap_wk["signal_date"])
             if sig_ts in sig_missing:
                 blockers.append(f"周度信号日 {sig_ts.date()} 缺少 2038 收盘价")
             tr_a, tr_b = snap_wk, None
@@ -863,6 +904,7 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
             "assets": ["2038"],
             "is_rebal_today": is_rebal,
             "emergency_stop": emergency_stop,
+            "risk_trim": risk_trim,
             "signal_changed": signal_changed,
             "blockers": blockers,
             "next_rebal": next_info,
@@ -876,8 +918,8 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
 
     wd_cn = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
     return {
-        "schema_version": 5,
-        "strategy_version": "V5_WAVE35_4PH",
+        "schema_version": 7,
+        "strategy_version": "V7_CYCLE_ENV_4PH",
         "generated_at_jst": now_jst.strftime("%Y-%m-%d %H:%M JST"),
         "asof_date": asof_date.isoformat(),
         "data_source": data_source,
@@ -906,7 +948,7 @@ def build_payload(asof_date: date, offline_dir: Path | None = None, now: datetim
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="导出方案 2038 V5（四阶段递进止盈+周频逆指値）实盘公开信号 JSON")
+    parser = argparse.ArgumentParser(description="导出方案 2038 V7（均线共振+对称包络+周频全风控）实盘公开信号 JSON")
     parser.add_argument("--asof", type=str, default=None, help="指定 JST 日期 YYYY-MM-DD（默认当前东京日期）")
     parser.add_argument("--offline-dir", type=str, default=None, help="离线调试：指定本地 research/data 目录")
     parser.add_argument("--out", type=str, default=str(DEFAULT_OUT), help="输出 JSON 路径")
@@ -923,7 +965,7 @@ def main() -> None:
     p_std = payload["presets"]["OIL_STD"]
     ind = p_std["live_indicators"]
     print(
-        f"[OK] Exported {out_path} (V5) | asof={payload['asof_date']} | tokyo={payload['last_tokyo_date']} "
+        f"[OK] Exported {out_path} (V7) | asof={payload['asof_date']} | tokyo={payload['last_tokyo_date']} "
         f"| nav={payload['official_nav_date']} | src={payload['data_source']}"
     )
     print(

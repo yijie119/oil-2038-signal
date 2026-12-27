@@ -55,7 +55,7 @@ class Params:
     hl_recent: int = 40                # recent trough window for Higher-Low structure
     hl_prior: int = 100                # prior trough window immediately preceding hl_recent
     gate_fast: int = 20                # fast SMA for macro trend gate
-    gate_slow: int = 60                # slow SMA for macro trend gate
+    gate_slow: int = 100               # V6/V7 aligned 100d macro cycle horizon (matches hl_prior=100)
     climax_ma: int = 60                # SMA baseline for Wave-5 parabolic climax check
     climax_mult: float | None = 1.35   # Phase 3 hard ceiling: Close > SMA(climax_ma) * min(climax_mult, 1 + z*RV)
     climax_rv_window: int = 60         # realized vol window matching climax_ma (pct_change std * sqrt(252))
@@ -66,7 +66,9 @@ class Params:
     super_climax_mult: float | None = 1.60  # V5 Phase 4: war-spike blow-off (Close > SMA(climax_ma) * 1.60)
     super_climax_scale: float = 0.25   # V5 Phase-4 quarter-runner lock (75% locked in JPY cash; None recovers V4)
     cycle_ma: int = 200                # long-cycle SMA baseline for oil super-cycle altitude
-    cycle_hi: float | None = 1.75      # Phase 2: when Close > SMA(cycle_ma) * cycle_hi -> hi_scale taper
+    cycle_lo: float | None = 1.00      # V7 symmetric lower envelope: Close < SMA(cycle_ma) * cycle_lo -> lo_scale probe
+    lo_scale: float = 0.70             # V7 sub-SMA200 Wave-1 bear-rally probe multiplier (reuses hi_scale=0.70)
+    cycle_hi: float | None = 1.75      # Phase 2 upper envelope: Close > SMA(cycle_ma) * cycle_hi -> hi_scale taper
     hi_scale: float = 0.70             # Phase-2 late-cycle altitude taper multiplier (1.0 = disabled)
     horizons: tuple[int, ...] = (21, 63, 126)
     ma_window: int = 100
@@ -81,7 +83,8 @@ class Params:
 
     # Rebalance cadence & slicing
     # "daily" (event-driven daily check, trades only on signal change / drift >= band)
-    # "weekly_gtc" (V5 weekly entry/trim + immediate daily GTC L10/L5 stop exit)
+    # "weekly_risk_gtc" (V7 weekly Monday entry/add + immediate daily risk-off trim & L10/L5 stop)
+    # "weekly_gtc" (V5 weekly entry/trim + immediate daily L10/L5 hard stop only)
     # "weekly_full" | "weekly_2slice" | "weekly_4slice" | "dual_slice" | "monthly"
     rebalance_mode: str = "daily"
     tranche_days: tuple[int, ...] = (1, 11)
@@ -97,7 +100,7 @@ class Params:
 
 
 def make_preset_params(key: str) -> Params:
-    """Canonical V5 strategy presets (plus V4/V3/V2/V1 legacy benchmarks) used across research, signal, flowcharts, and PWA."""
+    """Canonical V7 strategy presets (plus V6/V5/V4/V3/V2/V1 legacy benchmarks) used across research, signal, flowcharts, and PWA."""
     wave_hl = Params(
         signal_type="wave_donchian",
         gate_type="hl",
@@ -115,6 +118,8 @@ def make_preset_params(key: str) -> Params:
         super_climax_mult=1.60,
         super_climax_scale=0.25,
         cycle_ma=200,
+        cycle_lo=1.00,
+        lo_scale=0.70,
         cycle_hi=1.75,
         hi_scale=0.70,
         max_weight=1.0,
@@ -123,7 +128,7 @@ def make_preset_params(key: str) -> Params:
         signal_type="wave_donchian",
         gate_type="sma_cross",
         gate_fast=20,
-        gate_slow=60,
+        gate_slow=100,
         enter_window=40,
         exit_window=10,
         climax_ma=60,
@@ -136,13 +141,15 @@ def make_preset_params(key: str) -> Params:
         super_climax_mult=1.60,
         super_climax_scale=0.25,
         cycle_ma=200,
+        cycle_lo=1.00,
+        lo_scale=0.70,
         cycle_hi=1.75,
         hi_scale=0.70,
         max_weight=1.0,
     )
 
     if key == "OIL_STD":
-        # V5 Balanced primary: 4-phase progressive harvest (100%->70%->50%->25%), max 50% cap
+        # V7 Balanced primary: aligned 100d dual-engine + symmetric SMA200 envelope + 4-phase harvest, max 50% cap
         return Params(
             blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
@@ -150,7 +157,7 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_AGG":
-        # V5 Aggressive satellite: same V5 4-phase dual engine, max 70% cap
+        # V7 Aggressive satellite: same V7 symmetric envelope + 4-phase dual engine, max 70% cap
         return Params(
             blend=(replace(wave_hl, max_weight=0.70), replace(wave_ma, max_weight=0.70)),
             max_weight=0.70,
@@ -158,23 +165,23 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "OIL_WEEKLY":
-        # V5 Weekly-Entry + Daily GTC Hard Stop (逆指値 L10/L5): Monday entry/trim, immediate daily stop exit
+        # V7 Weekly-Entry + Daily Risk-Off Guard (周一入场/加仓 + 日度全风控锁利与 L10/L5 逆指値止损)
         return Params(
             blend=(replace(wave_hl, max_weight=0.50), replace(wave_ma, max_weight=0.50)),
             max_weight=0.50,
-            rebalance_mode="weekly_gtc",
+            rebalance_mode="weekly_risk_gtc",
             week_offset=0,
             band=0.08,
         )
     if key == "OIL_SNIPER":
-        # V5 High-conviction Sniper: strict intersection (HL(40/100) AND SMA(20>60)) + V5 4-phase, 60% cap
+        # V7 High-conviction Sniper: strict intersection (HL(40/100) AND SMA(20>100)) + V7 symmetric envelope, 60% cap
         return Params(
             signal_type="wave_donchian",
             gate_type="hl_and_sma",
             hl_recent=40,
             hl_prior=100,
             gate_fast=20,
-            gate_slow=60,
+            gate_slow=100,
             enter_window=40,
             exit_window=10,
             climax_ma=60,
@@ -187,16 +194,49 @@ def make_preset_params(key: str) -> Params:
             super_climax_mult=1.60,
             super_climax_scale=0.25,
             cycle_ma=200,
+            cycle_lo=1.00,
+            lo_scale=0.70,
             cycle_hi=1.75,
             hi_scale=0.70,
             max_weight=0.60,
             rebalance_mode="daily",
             band=0.08,
         )
+    if key == "V6_STD":
+        # Iteration-1 V6 benchmark (aligned SMA 20>100 macro horizon, before V7 lower SMA200 envelope)
+        v6_hl = replace(wave_hl, cycle_lo=None, max_weight=0.50)
+        v6_ma = replace(wave_ma, cycle_lo=None, max_weight=0.50)
+        return Params(
+            blend=(v6_hl, v6_ma),
+            max_weight=0.50,
+            rebalance_mode="daily",
+            band=0.08,
+        )
+    if key == "V5_STD":
+        # Legacy V5 benchmark (SMA 20>60 + Phase-4 Super-Climax 1.60x->0.25x, before V6/V7)
+        v5_hl = replace(wave_hl, cycle_lo=None, max_weight=0.50)
+        v5_ma = replace(wave_ma, gate_slow=60, cycle_lo=None, max_weight=0.50)
+        return Params(
+            blend=(v5_hl, v5_ma),
+            max_weight=0.50,
+            rebalance_mode="daily",
+            band=0.08,
+        )
+    if key == "V5_WEEKLY":
+        # Legacy V5 Weekly GTC (Monday entry/trim + mid-week 0% stop only, SMA 20>60)
+        v5_hl = replace(wave_hl, cycle_lo=None, max_weight=0.50)
+        v5_ma = replace(wave_ma, gate_slow=60, cycle_lo=None, max_weight=0.50)
+        return Params(
+            blend=(v5_hl, v5_ma),
+            max_weight=0.50,
+            rebalance_mode="weekly_gtc",
+            week_offset=0,
+            band=0.08,
+        )
     if key == "V4_STD":
-        # Legacy V4 baseline (volatility-adaptive 3-phase without Phase-4 Super-Climax)
-        v4_hl = replace(wave_hl, super_climax_mult=None, max_weight=0.50)
-        v4_ma = replace(wave_ma, super_climax_mult=None, max_weight=0.50)
+        # Legacy V4 baseline (SMA 20>60, volatility-adaptive 3-phase without Phase-4 Super-Climax)
+        v4_hl = replace(wave_hl, super_climax_mult=None, cycle_lo=None, max_weight=0.50)
+        v4_ma = replace(wave_ma, gate_slow=60, super_climax_mult=None, cycle_lo=None, max_weight=0.50)
         return Params(
             blend=(v4_hl, v4_ma),
             max_weight=0.50,
@@ -205,8 +245,8 @@ def make_preset_params(key: str) -> Params:
         )
     if key == "V4_WEEKLY":
         # Legacy V4 pure weekly (Monday-only without daily GTC hard stop)
-        v4_hl = replace(wave_hl, super_climax_mult=None, max_weight=0.50)
-        v4_ma = replace(wave_ma, super_climax_mult=None, max_weight=0.50)
+        v4_hl = replace(wave_hl, super_climax_mult=None, cycle_lo=None, max_weight=0.50)
+        v4_ma = replace(wave_ma, gate_slow=60, super_climax_mult=None, cycle_lo=None, max_weight=0.50)
         return Params(
             blend=(v4_hl, v4_ma),
             max_weight=0.50,
@@ -215,9 +255,9 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "V3_STD":
-        # Legacy V3 baseline (fixed 1.35x SMA60 climax + 1.75x SMA200 altitude taper)
-        v3_hl = replace(wave_hl, climax_rv_z=None, super_climax_mult=None, max_weight=0.50)
-        v3_ma = replace(wave_ma, climax_rv_z=None, super_climax_mult=None, max_weight=0.50)
+        # Legacy V3 baseline (SMA 20>60, fixed 1.35x SMA60 climax + 1.75x SMA200 altitude taper)
+        v3_hl = replace(wave_hl, climax_rv_z=None, super_climax_mult=None, cycle_lo=None, max_weight=0.50)
+        v3_ma = replace(wave_ma, gate_slow=60, climax_rv_z=None, super_climax_mult=None, cycle_lo=None, max_weight=0.50)
         return Params(
             blend=(v3_hl, v3_ma),
             max_weight=0.50,
@@ -225,9 +265,9 @@ def make_preset_params(key: str) -> Params:
             band=0.08,
         )
     if key == "V2_STD":
-        # Legacy V2 baseline (Wave-3/5 exit-only fixed 1.35x climax, no half-trim, no SMA200 altitude taper)
-        v2_hl = replace(wave_hl, climax_rv_z=None, climax_scale=1.0, super_climax_mult=None, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
-        v2_ma = replace(wave_ma, climax_rv_z=None, climax_scale=1.0, super_climax_mult=None, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
+        # Legacy V2 baseline (SMA 20>60, exit-only fixed 1.35x climax, no half-trim, no SMA200 altitude taper)
+        v2_hl = replace(wave_hl, climax_rv_z=None, climax_scale=1.0, super_climax_mult=None, cycle_lo=None, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
+        v2_ma = replace(wave_ma, gate_slow=60, climax_rv_z=None, climax_scale=1.0, super_climax_mult=None, cycle_lo=None, cycle_hi=None, hi_scale=1.0, max_weight=0.50)
         return Params(
             blend=(v2_hl, v2_ma),
             max_weight=0.50,
@@ -355,7 +395,7 @@ def required_warmup(p: Params) -> int:
             req = max(req, p.climax_ma)
             if p.climax_mult is not None and p.climax_rv_z is not None:
                 req = max(req, p.climax_rv_window + 1)
-        if p.cycle_hi is not None and p.cycle_ma > 0:
+        if (p.cycle_hi is not None or p.cycle_lo is not None) and p.cycle_ma > 0:
             req = max(req, p.cycle_ma)
     elif p.signal_type == "mac":
         req = max(req, p.slow_window)
@@ -379,7 +419,7 @@ def adaptive_climax_threshold(
     rv_z: float | None = 0.65,
     rv_floor: float = 0.25,
 ) -> np.ndarray:
-    """Strictly causal V4 Bounded Volatility-Adaptive Climax multiplier.
+    """Strictly causal V4–V7 Bounded Volatility-Adaptive Climax multiplier.
 
     Under 60d Brownian motion, std(Close / SMA60 - 1) ≈ RV60 * sqrt(60 / (3*252)) ≈ 0.282 * RV60.
     Setting `eff_mult = min(climax_mult, 1.0 + rv_z * max(RV60, rv_floor))` (rv_z=0.65 => ~2.3σ)
@@ -403,7 +443,7 @@ def higher_low_gate(close: np.ndarray, recent_w: int = 40, prior_w: int = 100) -
     return np.isfinite(r_lo) & np.isfinite(p_lo) & (r_lo > p_lo)
 
 
-def sma_cross_gate(close: np.ndarray, fast_w: int = 20, slow_w: int = 60) -> np.ndarray:
+def sma_cross_gate(close: np.ndarray, fast_w: int = 20, slow_w: int = 100) -> np.ndarray:
     """Strictly causal macro trend gate: SMA(fast_w) > SMA(slow_w)."""
     s = pd.Series(close, dtype=float)
     fast = s.rolling(fast_w).mean().to_numpy()
@@ -448,21 +488,24 @@ def wave_donchian_state_series(
     super_climax_mult: float | None = 1.60,
     super_climax_scale: float = 0.25,
     cycle_ma: int = 200,
+    cycle_lo: float | None = 1.00,
+    lo_scale: float = 0.70,
     cycle_hi: float | None = 1.75,
     hi_scale: float = 0.70,
 ) -> np.ndarray:
-    """Strictly causal V5 4-Phase Progressive-Harvest Wave-3/Wave-5 strength in [0.0, 1.0].
+    """Strictly causal V7 Symmetric-Envelope 4-Phase Progressive-Harvest Wave-3/Wave-5 strength in [0.0, 1.0].
 
     - Entry requires `close[t] > max(close[t - enter_window : t])` AND `gate[t]` True (filters out
       Wave-1 dead-cat bounces and bear-market B-waves).
     - While in wave, exit triggers immediately on `close[t] < min(close[t - use_ext : t])`, where `use_ext`
       tightens from `exit_window` (10d) to `climax_exit` (5d) whenever Phase 3 or Phase 4 is active.
-    - Strict-cap 4-phase progressive blow-off harvest (never > 1.0):
-        * Phase 1 (Wave-3 Main Impulse): `1.00` + `L10`
-        * Phase 2 (Late Super-Cycle Altitude, `Close > SMA(cycle_ma) * cycle_hi`): `hi_scale` (`0.70`) + `L10`
+    - Strict-cap symmetric cycle envelope + 4-phase progressive blow-off harvest (never > 1.0):
+        * Sub-Cycle Probe (V7, `Close < SMA200 * cycle_lo`): `lo_scale` (`0.70`) + `L10`
+        * Phase 1 (Prime Wave-3 Main Impulse, `1.00..1.75 × SMA200`): `1.00` + `L10`
+        * Phase 2 (Late Super-Cycle Altitude, `Close > SMA200 * cycle_hi`): `hi_scale` (`0.70`) + `L10`
         * Phase 3 (V4 Volatility-Adaptive Wave-5 Climax, `Close > SMA60 * eff_clx`): `climax_scale` (`0.50`) + `L5`
         * Phase 4 (V5 Super-Climax War-Spike Harvest, `Close > SMA60 * super_climax_mult`): `super_climax_scale` (`0.25`) + `L5`
-      Setting `super_climax_mult=None` recovers V4; additionally `climax_rv_z=None` recovers V3.
+      Setting `cycle_lo=None` recovers V6; additionally `gate_slow=60` recovers V5; `super_climax_mult=None` recovers V4.
     """
     n = len(close)
     state = np.zeros(n, dtype=float)
@@ -474,7 +517,8 @@ def wave_donchian_state_series(
         if climax_mult is not None
         else None
     )
-    s_cycle = s.rolling(cycle_ma).mean().to_numpy() if (cycle_hi is not None and cycle_ma > 0) else None
+    need_cyc_ma = (cycle_hi is not None or cycle_lo is not None) and cycle_ma > 0
+    s_cycle = s.rolling(cycle_ma).mean().to_numpy() if need_cyc_ma else None
     start = max(enter_window, exit_window, climax_exit if need_clx_ma else 0)
     in_pos = False
     for t in range(start, n):
@@ -500,6 +544,13 @@ def wave_donchian_state_series(
                 and s_climax[t] > 0.0
                 and px > s_climax[t] * super_climax_mult
             )
+            cyc_lo_on = bool(
+                cycle_lo is not None
+                and s_cycle is not None
+                and np.isfinite(s_cycle[t])
+                and s_cycle[t] > 0.0
+                and px < s_cycle[t] * cycle_lo
+            )
             cyc_on = bool(
                 cycle_hi is not None
                 and s_cycle is not None
@@ -514,6 +565,8 @@ def wave_donchian_state_series(
                 state[t] = 0.0
                 continue
             sc = 1.0
+            if cyc_lo_on:
+                sc = min(sc, lo_scale)
             if cyc_on:
                 sc = min(sc, hi_scale)
             if clx_on:
@@ -558,6 +611,8 @@ def compute_signal_series(close: np.ndarray, p: Params) -> np.ndarray:
             super_climax_mult=p.super_climax_mult,
             super_climax_scale=p.super_climax_scale,
             cycle_ma=p.cycle_ma,
+            cycle_lo=p.cycle_lo,
+            lo_scale=p.lo_scale,
             cycle_hi=p.cycle_hi,
             hi_scale=p.hi_scale,
         )
@@ -621,8 +676,8 @@ def build_schedule(days: pd.DatetimeIndex, p: Params) -> tuple[dict[int, int], i
                 sched[i] = day_to_slice[k]
         return sched, len(tranche_days)
 
-    if p.rebalance_mode in ("weekly_full", "weekly_gtc", "weekly_2slice", "weekly_4slice"):
-        n_slices = {"weekly_full": 1, "weekly_gtc": 1, "weekly_2slice": 2, "weekly_4slice": 4}[p.rebalance_mode]
+    if p.rebalance_mode in ("weekly_full", "weekly_gtc", "weekly_risk_gtc", "weekly_2slice", "weekly_4slice"):
+        n_slices = {"weekly_full": 1, "weekly_gtc": 1, "weekly_risk_gtc": 1, "weekly_2slice": 2, "weekly_4slice": 4}[p.rebalance_mode]
         iso = days.isocalendar()
         wk_id = (iso["year"].to_numpy() * 100 + iso["week"].to_numpy()).astype(int)
         sched = {}
@@ -869,6 +924,8 @@ def run(
         if p.rebalance_mode == "weekly_gtc" and prev_idx is not None and slice_w[s] > 1e-9:
             if np.any(sig_vec[prev_idx:i0] <= 1e-9):
                 slice_w[s] = 0.0
+        elif p.rebalance_mode == "weekly_risk_gtc" and prev_idx is not None and prev_idx < i0 and slice_w[s] > 1e-9:
+            slice_w[s] = min(slice_w[s], float(np.min(sig_vec[prev_idx:i0])))
 
     pos, avg_cost, cash = 0.0, 0.0, float(capital)
     year, ytd, paid = m.days[i0].year, 0.0, 0.0
@@ -911,10 +968,16 @@ def run(
             target_hist.append((m.days[i], tw_snap))
             queue.append((i + p.delay, tw_snap, i == i0))
         elif p.rebalance_mode == "weekly_gtc" and slice_w[0] > 1e-9 and sig_vec[i - 1] <= 1e-9:
-            # Daily GTC hard stop (逆指値 L10/L5): exit immediately without waiting for next Monday
+            # V5 Daily GTC hard stop (逆指値 L10/L5): exit immediately without waiting for next Monday
             slice_w[0] = 0.0
             target_hist.append((m.days[i], 0.0))
             queue.append((i + p.delay, 0.0, False))
+        elif p.rebalance_mode == "weekly_risk_gtc" and slice_w[0] > 1e-9 and sig_vec[i - 1] < slice_w[0] - 1e-6:
+            # V7 Daily Risk-Off Guard: any phase lock-profit trim or L10/L5 stop executes immediately next morning
+            tw_snap = float(sig_vec[i - 1])
+            slice_w[0] = tw_snap
+            target_hist.append((m.days[i], tw_snap))
+            queue.append((i + p.delay, tw_snap, False))
         elif i == i0:
             tw_snap = float(np.mean(slice_w))
             target_hist.append((m.days[i], tw_snap))

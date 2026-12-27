@@ -193,21 +193,22 @@ test("tradingStatus handles daily, weekly_full, dual_slice, holidays, and stale 
   assert.equal(stHol.isRebal, false);
 });
 
-test("tradingStatus handles V5 weekly_gtc mid-week emergency stop", () => {
+test("tradingStatus handles V7 weekly_risk_gtc mid-week emergency stop and risk trim", () => {
   const sig = {
     asof_date: "2026-06-16",
     last_tokyo_date: "2026-06-15",
     tse_closed_weekdays: [],
     rebal_schedule: {
-      weekly_full: [
+      weekly_risk_gtc: [
         { date: "2026-06-15", tranche: "W", signal_date: "2026-06-12" },
         { date: "2026-06-22", tranche: "W", signal_date: "2026-06-19" },
       ],
     },
     presets: {
       OIL_WEEKLY: {
-        mode: "weekly_gtc",
+        mode: "weekly_risk_gtc",
         emergency_stop: true,
+        risk_trim: false,
         signal_changed: true,
         blockers: [],
         tranche_a: { signal_date: "2026-06-12" },
@@ -220,14 +221,26 @@ test("tradingStatus handles V5 weekly_gtc mid-week emergency stop", () => {
   const st = L.tradingStatus(sig, "OIL_WEEKLY", tueMorning);
   assert.equal(st.isOpen, true);
   assert.equal(st.emergencyStop, true);
+  assert.equal(st.riskTrim, false);
   assert.equal(st.isRebal, true);
   assert.equal(st.tranche, "STOP");
   assert.equal(st.signalReady, true);
 
-  // Without emergency_stop on the same Tuesday -> hold until Monday
+  // Mid-week risk-off trim (e.g., Phase 3/4 lock-profit trim on Tuesday) -> isRebal = true, tranche = TRIM!
   sig.presets.OIL_WEEKLY.emergency_stop = false;
+  sig.presets.OIL_WEEKLY.risk_trim = true;
+  const stTrim = L.tradingStatus(sig, "OIL_WEEKLY", tueMorning);
+  assert.equal(stTrim.emergencyStop, false);
+  assert.equal(stTrim.riskTrim, true);
+  assert.equal(stTrim.isRebal, true);
+  assert.equal(stTrim.tranche, "TRIM");
+  assert.equal(stTrim.signalReady, true);
+
+  // Without emergency_stop or risk_trim on the same Tuesday -> hold until Monday
+  sig.presets.OIL_WEEKLY.risk_trim = false;
   const stHold = L.tradingStatus(sig, "OIL_WEEKLY", tueMorning);
   assert.equal(stHold.emergencyStop, false);
+  assert.equal(stHold.riskTrim, false);
   assert.equal(stHold.isRebal, false);
 });
 
