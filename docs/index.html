@@ -265,6 +265,31 @@
     }
     .field input:focus { border-color: var(--oil-bright); }
     .deposit-inp { background: #fffbeb !important; border-color: #fcd34d !important; }
+    .joint-toggle-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; margin-bottom: 10px; border-radius: 11px;
+      background: #f0fdf4; border: 1px solid #bbf7d0; font-size: 12.5px; font-weight: 700; color: #14532d;
+      cursor: pointer;
+    }
+    .joint-toggle-bar.off { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+    .joint-panel {
+      background: #f8fafc; border: 1.5px solid #86efac; border-radius: 12px;
+      padding: 10px; margin-bottom: 10px;
+    }
+    .joint-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .joint-kpi {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 6px 7px; text-align: center;
+    }
+    .joint-kpi .k { font-size: 10.5px; color: var(--muted); }
+    .joint-kpi .v { font-size: 12.5px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+    .joint-badge {
+      display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800;
+      background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7;
+    }
+    .split-warn {
+      margin-top: 8px; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+    }
 
     .pos-row {
       display: grid; grid-template-columns: 100px 1fr 1fr; gap: 8px; align-items: center;
@@ -477,13 +502,46 @@
     </div>
 
     <div class="eq-summary num">
-      <span>当前评估总权益</span>
+      <span id="totalEqLabel">当前评估总权益</span>
       <strong id="totalEqText">-- 円</strong>
+    </div>
+
+    <label class="joint-toggle-bar off" id="lblJointBar">
+      <span>🤝 搭方案 A 零强卖联合模式（V5 自扩充防御池）</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;">
+        <span id="jointStateTag" class="small-muted">未开启</span>
+        <input type="checkbox" id="chkJointMode" style="width:16px;height:16px;accent-color:#059669;" />
+      </span>
+    </label>
+
+    <div id="jointPanel" class="joint-panel num" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:800;color:#14532d;">同户特定口座 · 绝不强卖方案 A · 熊市现金自动扩充原油</span>
+        <span id="jointExpandBadge" class="joint-badge" style="display:none;">🛡️ 防御池已自动扩充</span>
+      </div>
+      <div class="input-pair" style="margin-bottom:4px;">
+        <div class="field">
+          <label for="inpJointTotal">特定口座总资产 (円，含方案A+2038+现金)</label>
+          <input id="inpJointTotal" type="number" inputmode="numeric" step="100000" min="0" value="10000000" style="padding:7px 9px;font-size:14px;" />
+        </div>
+        <div class="field">
+          <label for="selJointProfile">零强卖防御池档位</label>
+          <select id="selJointProfile" style="width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 6px;font-size:12px;font-weight:700;background:#fff;color:#0f172a;">
+            <option value="V5_80" selected>80A+油(20→45%) 主推</option>
+            <option value="V5_85">85A+油(15→40%) 大资金</option>
+          </select>
+        </div>
+      </div>
+      <div class="joint-kpis">
+        <div class="joint-kpi"><div class="k">推算方案 A 持仓</div><div class="v" id="jkSchemeA">--</div></div>
+        <div class="joint-kpi"><div class="k">原油预算上限</div><div class="v" id="jkOilBudget" style="color:#059669;">--</div></div>
+        <div class="joint-kpi"><div class="k">目标 2038 仓位</div><div class="v" id="jkOilTarget" style="color:#b45309;">--</div></div>
+      </div>
     </div>
 
     <div class="input-pair">
       <div class="field">
-        <label for="inpCash">当前现金 / 買付余力 (円)</label>
+        <label for="inpCash" id="lblInpCash">当前现金 / 買付余力 (円)</label>
         <input id="inpCash" type="number" inputmode="numeric" step="1000" min="0" value="1000000" />
       </div>
       <div class="field">
@@ -525,6 +583,7 @@
     </div>
 
     <div id="ordersContainer"></div>
+    <div id="splitWarnStrip" class="split-warn" style="display:none;"></div>
     <div id="projStrip" class="proj-strip num" style="display:none;"></div>
 
     <div class="btn-row" id="orderActionBtns">
@@ -550,35 +609,37 @@
       <label class="chk-item"><input type="checkbox" /> 关注 ETN 满期偿还日 2033-02-07</label>
     </div>
     <div style="margin-top:8px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12px;color:#78350f;">
-      💡 <strong>防线规则：</strong>V7 2038-Std 永久保留 <strong>≥50% 日元现金</strong>（熊反试探 &lt;1.0×SMA200 或高位降速 &gt;1.75×SMA200 留 ≥65%、大5浪自适应锁半留 ≥75%、<strong>阶段4 战飙锁利留 ≥87.5%</strong>），定位为家庭总资产的 <strong>10%～20% 周期通胀卫星仓</strong>。
+      💡 <strong>防线规则：</strong>单跑 V7 2038-Std 永久保留 <strong>≥50% 日元现金</strong>；若与 <strong>scheme-a-signal</strong> 放同一特定口座，推荐开启上方 <strong>V5 零强卖联合模式</strong>（<code>80A+20→45%</code> 或 <code>85A+15→40%</code>），平时零强卖、熊市自动扩充原油并享年内损益通算退税。
     </div>
     <details class="tranche-details" style="margin-top:8px;">
       <summary>
-        <span>🤝 搭配 scheme-a-signal 卫星配比助手（日相关仅 +0.063）</span>
+        <span>🤝 搭配 scheme-a-signal 零强卖联合配比（5 轮迭代最优解）</span>
         <span>▾</span>
       </summary>
       <div class="syn-box num">
         <div class="input-pair" style="margin-bottom:6px;">
           <div class="field">
-            <label for="inpTotalAssets">家庭可投资总资产 (万円)</label>
+            <label for="inpTotalAssets">同户特定口座总资产 (万円)</label>
             <input id="inpTotalAssets" type="number" inputmode="numeric" step="100" min="50" value="1000" style="padding:6px 8px;font-size:14px;" />
           </div>
           <div class="field">
-            <label for="selSatRatio">原油卫星配比（推荐 15%～20%）</label>
-            <select id="selSatRatio" style="width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 8px;font-size:13.5px;font-weight:700;background:#fff;color:#0f172a;">
-              <option value="0.10">10% 稳健卫星（回撤 -26.0% · Sh 0.93）</option>
-              <option value="0.15">15% 均衡卫星（回撤 -24.7% · Sh 0.97）</option>
-              <option value="0.20" selected>20% 黄金搭档（回撤 -23.5% · Sh 1.02）</option>
+            <label for="selSatRatio">V5 零强卖防御池配置</label>
+            <select id="selSatRatio" style="width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 8px;font-size:13px;font-weight:700;background:#fff;color:#0f172a;">
+              <option value="0.20" selected>V5 80A + 油(20→45%) · 主推均衡</option>
+              <option value="0.15">V5 85A + 油(15→40%) · 大资金稳健</option>
             </select>
           </div>
         </div>
         <div class="syn-kpis" id="synKpis">
-          <div class="syn-kpi"><div class="k">建议方案 A 核心</div><div class="v" id="synCoreVal">800 万円</div></div>
-          <div class="syn-kpi"><div class="k">建议 2038 卫星预算</div><div class="v" id="synOilVal" style="color:#b45309;">200 万円</div></div>
-          <div class="syn-kpi"><div class="k">2022 通胀熊实测</div><div class="v" id="syn2022Val" style="color:#059669;">+4.5%</div></div>
+          <div class="syn-kpi"><div class="k">方案 A 核心基数</div><div class="v" id="synCoreVal">800 万円</div></div>
+          <div class="syn-kpi"><div class="k">常态预留原油池</div><div class="v" id="synOilVal" style="color:#b45309;">200 万円</div></div>
+          <div class="syn-kpi"><div class="k">2022 通胀熊实测</div><div class="v" id="syn2022Val" style="color:#059669;">+21.5%</div></div>
         </div>
-        <div style="font-size:11px;color:#334155;margin-bottom:7px;">实测 2014–2026（3,070 交易日）：单跑方案 A 年化 +15.44% / 回撤 -28.7% / 夏普 0.86 / 2022 亏 -6.8%；配 20% V7 Std 后年化 <strong>+15.71%</strong>、回撤压至 <strong>-23.5%</strong>、夏普破 <strong>1.02</strong>（配 Agg 年化 +17.08% / 夏普 1.07 / 2022 +9.0%）。</div>
-        <button class="btn btn-outline btn-full" id="btnApplySatBudget" type="button" style="padding:7px 10px;font-size:12px;">⬇️ 将建议 2038 卫星预算填入上方现金框</button>
+        <div style="font-size:11px;color:#334155;margin-bottom:7px;">实测 24.8 年（2002–2026，同户特定口座 20.315% 税后）：纯方案 A +11.23% / -30.9% / Sh 0.68；<strong>V5 零强卖 80A(20→45%)</strong> 达 <strong>+13.25% / -25.4% / Sh 0.83</strong>（12.6y <strong>+19.66% / -24.8% / Sh 1.14</strong>，周频 24.8y Sh <strong>0.86</strong>，5Y 亏损率仅 <strong>0.86%</strong>）。</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="btn btn-primary" id="btnApplySatBudget" type="button" style="padding:7px 8px;font-size:12px;">⚡ 一键启用上方 V5 联合模式</button>
+          <a class="btn btn-outline" href="./joint_returns.html" target="_blank" rel="noopener" style="padding:7px 8px;font-size:12px;text-decoration:none;">📈 24.8年联合收益交互</a>
+        </div>
       </div>
     </details>
     <details class="tranche-details" style="margin-top:8px;">
@@ -625,6 +686,7 @@
           <button class="btn btn-outline" id="btnFlowSave" type="button" style="padding:9px;font-size:12.5px;">⬇️ 保存 A4 原图</button>
         </div>
         <button class="btn btn-secondary btn-full" id="btnBacktest" type="button" style="margin-top:8px;padding:9px;font-size:12.5px;">📊 打开 12.6 年交互式净值与持仓回测图（2014 年起）</button>
+        <a class="btn btn-outline btn-full" href="./joint_returns.html" target="_blank" rel="noopener" style="margin-top:8px;padding:9px;font-size:12.5px;text-decoration:none;">🤝 打开 24.8 年方案 A × 2038-V7 联合收益交互页</a>
       </div>
     </details>
   </div>
@@ -717,7 +779,7 @@
 <script src="logic.js"></script>
 <script>
 (() => {
-  const { jpxEtfTick, fmtSignedPct, planOrders, tradingStatus, jstNow, strayHoldings, computeAnnualTaxSummary } = Scheme2038;
+  const { jpxEtfTick, fmtSignedPct, planOrders, planJointOrders, JOINT_PROFILES, tradingStatus, jstNow, strayHoldings, computeAnnualTaxSummary } = Scheme2038;
   const STORE_KEY = "scheme_2038_portfolio_v1";
   const SIGNAL_CACHE_KEY = "scheme_2038_signal_cache_v1";
   const GIST_CFG_KEY = "scheme_2038_gist_cfg_v1";
@@ -731,6 +793,9 @@
     positions: {},
     avgCosts: {},
     logs: [],
+    jointMode: false,
+    jointProfile: "V5_80",
+    jointTotalEq: 10000000,
   };
   let livePrices = {};
   let lastPlan = null;
@@ -763,6 +828,9 @@
       positions: state.positions,
       avgCosts: state.avgCosts,
       logs: state.logs,
+      jointMode: !!state.jointMode,
+      jointProfile: state.jointProfile || "V5_80",
+      jointTotalEq: Math.max(0, Number(state.jointTotalEq) || 10000000),
       updatedAt: new Date().toISOString(),
     }));
   }
@@ -1137,16 +1205,19 @@
     const pos = Math.max(0, state.positions["2038"] || 0);
     const baseCash = Math.max(0, Number($("inpCash").value) || 0);
     const deposit = Math.max(0, Number($("inpDeposit").value) || 0);
-    const totalEq = baseCash + deposit + pos * px;
     const heldVal = pos * px;
+    const isJoint = !!state.jointMode;
+    const jointTot = isJoint ? Math.max(baseCash + deposit + heldVal, Math.max(0, Number($("inpJointTotal").value) || 0) + deposit) : 0;
+    const totalEq = isJoint ? jointTot : (baseCash + deposit + heldVal);
+    const prof = JOINT_PROFILES[state.jointProfile] || JOINT_PROFILES.V5_80;
     const isHeld = heldVal > 0;
-    const expVal = isHeld ? heldVal : totalEq * p.max_weight;
+    const expVal = isHeld ? heldVal : (isJoint ? Math.min(totalEq * prof.capDef, baseCash + deposit) : totalEq * p.max_weight);
     const expPct = totalEq > 0 ? (expVal / totalEq) * 100 : 0;
     const pnl = expVal * activeShock;
     const afterEq = Math.max(0, totalEq + pnl);
     const pnlPct = totalEq > 0 ? (pnl / totalEq) * 100 : 0;
 
-    $("stModeLbl").textContent = isHeld ? `当前实持敞口 (${expPct.toFixed(0)}%)` : `满格大3浪假设 (${expPct.toFixed(0)}%)`;
+    $("stModeLbl").textContent = isHeld ? `当前实持敞口 (${expPct.toFixed(0)}%)` : (isJoint ? `V5大3浪假设 (${expPct.toFixed(0)}%)` : `满格大3浪假设 (${expPct.toFixed(0)}%)`);
     $("stExpVal").textContent = `${fmtInt(expVal)} 円`;
     $("stPnlVal").textContent = `${pnl >= 0 ? "+" : ""}${fmtInt(pnl)} 円 (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)`;
     $("stPnlVal").style.color = pnl >= 0 ? "#059669" : "#dc2626";
@@ -1159,17 +1230,36 @@
     const assets = p.assets;
     const isInit = $("chkInit").checked;
     const isForce = $("chkForce").checked;
+    const isJoint = !!state.jointMode;
     const deposit = Math.max(0, Number($("inpDeposit").value) || 0);
     const baseCash = Math.max(0, Number($("inpCash").value) || 0);
     const effCash = baseCash + deposit;
     const prices = { 2038: livePrices["2038"] || signalData.latest_prices["2038"].price };
 
-    const plan = planOrders(
-      signalData.asset_meta, assets, p.target_weights, prices,
-      state.positions, state.avgCosts, effCash, isInit, state.limitPct / 100, deposit
-    );
-    lastPlan = { plan, assets, prices, baseCash, deposit, isInit };
-    $("totalEqText").textContent = `${fmtInt(plan.totalEq)} 円` + (deposit > 0 ? ` (含新入金 +${fmtInt(deposit)})` : "");
+    let plan;
+    if (isJoint) {
+      const jointTot = Math.max(0, Number($("inpJointTotal").value) || 0) + deposit;
+      plan = planJointOrders(
+        signalData.asset_meta, p.target_weights, p.max_weight, prices,
+        state.positions, state.avgCosts, effCash, jointTot,
+        { profileKey: state.jointProfile, isInit, limitPct: state.limitPct / 100, deposit }
+      );
+      const j = plan.joint;
+      $("totalEqLabel").textContent = "同户特定口座总权益（方案A + 2038 + 现金）";
+      $("totalEqText").textContent = `${fmtInt(j.totalAccountEq)} 円` + (deposit > 0 ? ` (含新入金 +${fmtInt(deposit)})` : "");
+      $("jkSchemeA").textContent = `${fmtInt(j.schemeAVal / 10000)}万 (${fmtPct(j.schemeARatio, 0)})`;
+      $("jkOilBudget").textContent = `${fmtInt(j.oilBudgetYen / 10000)}万 (${fmtPct(j.oilBudgetRatio, 0)})`;
+      $("jkOilTarget").textContent = `${fmtInt(j.targetOilYen / 10000)}万 (${fmtPct(j.targetWeightInTotal, 1)})`;
+      $("jointExpandBadge").style.display = j.isDefenseExpanded ? "inline-block" : "none";
+    } else {
+      plan = planOrders(
+        signalData.asset_meta, assets, p.target_weights, prices,
+        state.positions, state.avgCosts, effCash, isInit, state.limitPct / 100, deposit
+      );
+      $("totalEqLabel").textContent = "当前评估总权益";
+      $("totalEqText").textContent = `${fmtInt(plan.totalEq)} 円` + (deposit > 0 ? ` (含新入金 +${fmtInt(deposit)})` : "");
+    }
+    lastPlan = { plan, assets, prices, baseCash, deposit, isInit, isJoint };
     updateStressSim();
 
     const st = tradingStatus(signalData, activePresetKey());
@@ -1183,7 +1273,7 @@
       $("stopRefStrip").style.display = "flex";
     }
     // For daily mode or weekly_risk_gtc/weekly_gtc risk-off exits, also act if current holding mismatches target
-    const twNow = p.target_weights["2038"] || 0;
+    const twNow = isJoint ? plan.joint.poolTargetW : (p.target_weights["2038"] || 0);
     const cwNow = plan.curW["2038"] || 0;
     const driftNow = Math.abs(twNow - cwNow);
     const needCatchup = st.isOpen && st.signalReady && (
@@ -1198,6 +1288,8 @@
     const shouldAct = st.isRebal || needCatchup || isInit || isForce || deposit > 0;
     const box = $("ordersContainer");
     const proj = $("projStrip");
+    const splitWarn = $("splitWarnStrip");
+    splitWarn.style.display = "none";
 
     if (shouldAct && !isForce && (st.blockers.length > 0 || !st.signalReady || !st.lastReady)) {
       box.innerHTML = `
@@ -1211,10 +1303,13 @@
     }
 
     if (!shouldAct) {
+      const calmDesc = isJoint
+        ? `当前 V5 联合目标 2038.T = ${fmtPct(plan.joint.targetWeightInTotal)}（约 ${fmtInt(plan.joint.targetOilYen / 10000)} 万円，绝不强卖方案 A）。<br>如需提前试算或追加本金，可勾选「非调仓日也试算」或填入追加金额。`
+        : `当前目标 2038.T = ${fmtPct(p.target_weights["2038"])}，现金 = ${fmtPct(p.target_cash)}。<br>如需提前试算或追加本金，可勾选「非调仓日也试算」或填入追加金额。`;
       box.innerHTML = `
         <div class="calm-box">
           <div class="big">✓ 今日无需下单，安心保持现状</div>
-          <div class="sm">当前目标 2038.T = ${fmtPct(p.target_weights["2038"])}，现金 = ${fmtPct(p.target_cash)}。<br>如需提前试算或追加本金，可勾选「非调仓日也试算」或填入追加金额。</div>
+          <div class="sm">${calmDesc}</div>
         </div>`;
       proj.style.display = "none";
       $("orderActionBtns").style.display = "none";
@@ -1226,7 +1321,7 @@
       box.innerHTML = `
         <div class="calm-box">
           <div class="big">✓ 本次无需下单！</div>
-          <div class="sm">${p.target_weights["2038"] <= 0 && !(state.positions["2038"] > 0) ? "当前双引擎均关闭，目标为 100% 日元现金，继续空仓观望。" : "当前仓位偏离在 8% 防税损缓冲内，或差额不足 1 口。"}</div>
+          <div class="sm">${p.target_weights["2038"] <= 0 && !(state.positions["2038"] > 0) ? (isJoint ? "当前 2038 双引擎休眠，原油目标为 0%，现金留在同户特定口座池中待命。" : "当前双引擎均关闭，目标为 100% 日元现金，继续空仓观望。") : "当前仓位偏离在 8% 防税损缓冲内，或差额不足 1 口。"}</div>
         </div>
         ${holdHtml ? `<div class="hold-list num">${holdHtml}</div>` : ""}`;
       proj.style.display = "none";
@@ -1271,7 +1366,17 @@
     }
     box.innerHTML = html;
 
-    proj.innerHTML = `<strong>成交后预计仓位：</strong>2038.T <strong>${fmtPct(plan.projW["2038"])}</strong> (${fmtInt(plan.projPos["2038"])}口) · 日元现金 <strong>${fmtPct(plan.projEq > 0 ? plan.projCash / plan.projEq : 1)}</strong> (约${fmtInt(plan.projCash)}円)`;
+    if (isJoint && plan.joint.splitOrderHint) {
+      splitWarn.innerHTML = `⚠️ <strong>大额盘口提示：</strong>本次 2038.T 下单约 <strong>${fmtInt(plan.joint.totalOrderYen / 10000)} 万円</strong>（≥1,500万），建议 09:15 后拆 <strong>2–3 笔现价指値</strong>分批成交，严禁成行扫盘。`;
+      splitWarn.style.display = "block";
+    }
+
+    if (isJoint) {
+      const j = plan.joint;
+      proj.innerHTML = `<strong>全户预计仓位：</strong>方案 A <strong>${fmtPct(j.schemeARatio)}</strong> · 2038.T <strong>${fmtPct(j.projWeightInTotal)}</strong> (${fmtInt(plan.projPos["2038"])}口) · 现金 <strong>${fmtPct(j.projCashInTotal)}</strong> (约${fmtInt(plan.projCash)}円)`;
+    } else {
+      proj.innerHTML = `<strong>成交后预计仓位：</strong>2038.T <strong>${fmtPct(plan.projW["2038"])}</strong> (${fmtInt(plan.projPos["2038"])}口) · 日元现金 <strong>${fmtPct(plan.projEq > 0 ? plan.projCash / plan.projEq : 1)}</strong> (约${fmtInt(plan.projCash)}円)`;
+    }
     proj.style.display = "block";
     $("orderActionBtns").style.display = "grid";
   }
@@ -1438,11 +1543,23 @@
     }
   }
 
+  function syncJointUI() {
+    const on = !!state.jointMode;
+    $("chkJointMode").checked = on;
+    $("lblJointBar").classList.toggle("off", !on);
+    $("jointStateTag").textContent = on ? "已开启" : "未开启";
+    $("jointPanel").style.display = on ? "block" : "none";
+    $("selJointProfile").value = state.jointProfile || "V5_80";
+    $("inpJointTotal").value = Math.max(0, Number(state.jointTotalEq) || 10000000);
+    $("lblInpCash").textContent = on ? "同户特定口座可用现金 / 買付余力 (円)" : "当前现金 / 買付余力 (円)";
+  }
+
   function applyStateToUI() {
     $("presetSelect").value = state.preset;
     $("inpCash").value = state.cash;
     $("inpDeposit").value = "";
-    document.querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.lp) === state.limitPct));
+    syncJointUI();
+    document.querySelectorAll(".pill-btn[data-lp]").forEach((b) => b.classList.toggle("active", Number(b.dataset.lp) === state.limitPct));
   }
 
   function flowchartFile() { return `scheme_2038_logic_flowchart_a4_${activePresetKey()}.png`; }
@@ -1556,24 +1673,40 @@
 
   function bindEvents() {
     $("presetSelect").addEventListener("change", (e) => { state.preset = e.target.value; saveLocalState(); renderSignalSection(); });
+    $("chkJointMode").addEventListener("change", (e) => {
+      state.jointMode = e.target.checked;
+      syncJointUI(); saveLocalState(); recalcAndRenderOrders();
+    });
+    $("selJointProfile").addEventListener("change", (e) => {
+      state.jointProfile = e.target.value;
+      saveLocalState(); recalcAndRenderOrders();
+    });
+    $("inpJointTotal").addEventListener("input", () => {
+      state.jointTotalEq = Math.max(0, Number($("inpJointTotal").value) || 0);
+      saveLocalState(); recalcAndRenderOrders();
+    });
     $("inpCash").addEventListener("input", () => { state.cash = Math.max(0, Number($("inpCash").value) || 0); saveLocalState(); recalcAndRenderOrders(); });
     $("inpDeposit").addEventListener("input", () => recalcAndRenderOrders());
     $("chkInit").addEventListener("change", (e) => { $("lblInit").classList.toggle("active", e.target.checked); recalcAndRenderOrders(); });
     $("chkForce").addEventListener("change", (e) => { $("lblForce").classList.toggle("active", e.target.checked); recalcAndRenderOrders(); });
-    document.querySelectorAll(".pill-btn").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".pill-btn[data-lp]").forEach((b) => b.addEventListener("click", () => {
       state.limitPct = Number(b.dataset.lp);
-      document.querySelectorAll(".pill-btn").forEach((x) => x.classList.toggle("active", x === b));
+      document.querySelectorAll(".pill-btn[data-lp]").forEach((x) => x.classList.toggle("active", x === b));
       saveLocalState(); recalcAndRenderOrders();
     }));
     $("btnResetPrices").addEventListener("click", () => { initLivePricesFromSignal(); renderSignalSection(); showToast("已恢复为最近收盘价"); });
     $("btnRefresh").addEventListener("click", () => loadSignal(true));
     $("btnCopyOrders").addEventListener("click", async () => {
       if (!lastPlan) return;
-      const { plan } = lastPlan;
-      const lines = [`【方案 2038 V7 (${activePresetKey()}) 下单清单 ${signalData.asof_date}】`];
+      const { plan, isJoint } = lastPlan;
+      const hdr = isJoint
+        ? `【方案 2038 V7 × 方案 A (${plan.joint.profile.label} / ${activePresetKey()}) 联合下单清单 ${signalData.asof_date}】`
+        : `【方案 2038 V7 (${activePresetKey()}) 下单清单 ${signalData.asof_date}】`;
+      const lines = [hdr];
       plan.sellOrders.forEach((o) => lines.push(`卖 ${o.code}.T ${o.shares}口 指値 ${fmtPrice(o.limitPx)}円`));
       plan.buyOrders.forEach((o) => lines.push(`买 ${o.code}.T ${o.shares}口 指値 ${fmtPrice(o.limitPx)}円 (约${fmtInt(o.estCost)}円)`));
-      lines.push(`成交后预计现金: 约 ${fmtInt(plan.projCash)} 円`);
+      if (isJoint) lines.push(`零强卖方案 A · 成交后全户 2038=${fmtPct(plan.joint.projWeightInTotal)} · 现金约 ${fmtInt(plan.projCash)} 円`);
+      else lines.push(`成交后预计现金: 约 ${fmtInt(plan.projCash)} 円`);
       try { await navigator.clipboard.writeText(lines.join("\n")); showToast("📋 下单清单已复制"); } catch (_) { showToast("复制失败，请手动截屏"); }
     });
     $("btnCopyStop").addEventListener("click", async () => {
@@ -1621,23 +1754,26 @@
       const r = Number($("selSatRatio").value) || 0.20;
       const oilMan = Math.round(totMan * r);
       const coreMan = Math.max(0, Math.round(totMan - oilMan));
-      const r22Map = { "0.1": "-1.2%", "0.15": "+1.6%", "0.2": "+4.5%" };
+      const r22Map = { "0.15": "+17.4%", "0.2": "+21.5%" };
       $("synCoreVal").textContent = `${coreMan.toLocaleString("en-US")} 万円`;
       $("synOilVal").textContent = `${oilMan.toLocaleString("en-US")} 万円`;
-      $("syn2022Val").textContent = r22Map[String(r)] || "+4.5%";
-      $("syn2022Val").style.color = r >= 0.15 ? "#059669" : "#dc2626";
+      $("syn2022Val").textContent = r22Map[String(r)] || "+21.5%";
+      $("syn2022Val").style.color = "#059669";
     };
     $("inpTotalAssets").addEventListener("input", updateSynergyHelper);
     $("selSatRatio").addEventListener("change", updateSynergyHelper);
     $("btnApplySatBudget").addEventListener("click", () => {
       const totMan = Math.max(10, Number($("inpTotalAssets").value) || 1000);
       const r = Number($("selSatRatio").value) || 0.20;
-      const yen = Math.round(totMan * r) * 10000;
-      state.cash = yen;
-      $("inpCash").value = yen;
+      state.jointMode = true;
+      state.jointProfile = r <= 0.16 ? "V5_85" : "V5_80";
+      state.jointTotalEq = Math.round(totMan) * 10000;
+      state.cash = Math.round(totMan * r) * 10000;
+      applyStateToUI();
       saveLocalState();
       recalcAndRenderOrders();
-      showToast(`✅ 已将卫星预算 ${Math.round(totMan * r)} 万円填入现金框`);
+      window.scrollTo({ top: 320, behavior: "smooth" });
+      showToast(`⚡ 已开启 V5 零强卖联合模式（总资产 ${totMan}万 / 预留现金 ${Math.round(totMan * r)}万）`);
     });
     updateSynergyHelper();
     document.querySelectorAll(".stress-btn").forEach((btn) => btn.addEventListener("click", () => {

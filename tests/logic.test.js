@@ -274,3 +274,90 @@ test("computeAnnualTaxSummary calculates Japanese moving-average PnL, loss offse
   assert.equal(sLoss.estTax, 0);
   assert.equal(sLoss.netAfterTax, -40000);
 });
+
+test("planJointOrders: V5_80 normal bull (20% cash) deploys full 20% with zero Scheme A forced selling", () => {
+  // Total 10,000,000 JPY: Scheme A = 8,000,000, Cash = 2,000,000, 2038 = 0
+  // V7 Stage 1 (OIL_STD target = 0.50, maxW = 0.50 => phase = 1.00) -> buys ~2,000,000 (20% of total)
+  const res = L.planJointOrders(
+    META, { "2038": 0.50 }, 0.50, { "2038": 2500 }, { "2038": 0 }, { "2038": 0 },
+    2000000, 10000000, { profileKey: "V5_80", limitPct: 0.01 }
+  );
+  assert.equal(res.joint.phase, 1.0);
+  assert.equal(res.joint.schemeAVal, 8000000);
+  assert.equal(res.joint.oilBudgetYen, 2000000);
+  assert.equal(res.joint.isDefenseExpanded, false);
+  assert.equal(res.sellOrders.length, 0);
+  assert.equal(res.buyOrders.length, 1);
+  assert.ok(res.buyOrders[0].shares >= 780 && res.buyOrders[0].shares <= 800);
+  assert.ok(res.buyOrders[0].lockCost <= 2000000);
+  assert.ok(res.joint.projWeightInTotal >= 0.195 && res.joint.projWeightInTotal <= 0.2001);
+  assert.equal(res.joint.splitOrderHint, false);
+
+  // Already holding that 20% oil (800 shares @ 2500 = 2,000,000, cash = 0) -> MUST HOLD (never false-sell!)
+  const hold = L.planJointOrders(
+    META, { "2038": 0.50 }, 0.50, { "2038": 2500 }, { "2038": 800 }, { "2038": 2400 },
+    0, 10000000, { profileKey: "V5_80", limitPct: 0.01 }
+  );
+  assert.equal(hold.sellOrders.length, 0);
+  assert.equal(hold.buyOrders.length, 0);
+  assert.equal(hold.joint.oilBudgetYen, 2000000);
+});
+
+test("planJointOrders: V5_80 defense expansion (Scheme A frees 60% cash) caps oil at 45% and flags split hint >= 15M JPY", () => {
+  // Total 50,000,000 JPY: Scheme A defensive (20M held, 30M cash = 60% pool) -> oil caps at 45% = 22.5M JPY!
+  const res = L.planJointOrders(
+    META, { "2038": 0.50 }, 0.50, { "2038": 2500 }, { "2038": 0 }, { "2038": 0 },
+    30000000, 50000000, { profileKey: "V5_80", limitPct: 0.01 }
+  );
+  assert.equal(res.joint.isDefenseExpanded, true);
+  assert.equal(res.joint.oilBudgetYen, 22500000);
+  assert.equal(res.joint.targetOilYen, 22500000);
+  assert.equal(res.buyOrders.length, 1);
+  assert.ok(res.joint.projWeightInTotal <= 0.4501 && res.joint.projWeightInTotal >= 0.44);
+  assert.equal(res.joint.splitOrderHint, true);
+
+  // Stage 3 Climax (target = 0.25 / 0.50 => phase = 0.50) -> halves target to 22.5% of total (11.25M JPY)
+  const clx = L.planJointOrders(
+    META, { "2038": 0.25 }, 0.50, { "2038": 2500 }, { "2038": 9000 }, { "2038": 2000 },
+    7500000, 50000000, { profileKey: "V5_80", limitPct: 0.01 }
+  );
+  assert.equal(clx.joint.phase, 0.5);
+  assert.equal(clx.joint.targetOilYen, 11250000);
+  assert.equal(clx.sellOrders.length, 1);
+  assert.equal(clx.sellOrders[0].shares, 4500);
+});
+
+test("planJointOrders: V5_85 caps at 40% and 2,000 randomized fuzz invariants never overdraft or exceed capDef", () => {
+  let seed = 2038085;
+  const rand = () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const profiles = ["V5_80", "V5_85"];
+  const phases = [0, 0.25, 0.5, 0.7, 1.0];
+
+  for (let i = 0; i < 2000; i++) {
+    const prof = profiles[i % 2];
+    const capDef = L.JOINT_PROFILES[prof].capDef;
+    const px = Math.floor(500 + rand() * 8000);
+    const shares = rand() < 0.4 ? 0 : Math.floor(1 + rand() * 2000);
+    const avg = shares > 0 ? Math.floor(500 + rand() * 8000) : 0;
+    const cash = Math.floor(rand() * 20000000);
+    const extraSchemeA = Math.floor(rand() * 40000000);
+    const totEq = shares * px + cash + extraSchemeA;
+    const ph = phases[Math.floor(rand() * phases.length)];
+
+    const res = L.planJointOrders(
+      META, { "2038": ph * 0.5 }, 0.5, { "2038": px }, { "2038": shares }, { "2038": avg },
+      cash, totEq, { profileKey: prof, limitPct: 0.01 }
+    );
+    assert.ok(!(res.sellOrders.length > 0 && res.buyOrders.length > 0));
+    assert.ok(res.projCash >= -1e-6);
+    assert.ok(res.projPos["2038"] >= 0 && Number.isInteger(res.projPos["2038"]));
+    assert.ok(res.joint.targetOilYen <= res.joint.totalAccountEq * capDef + 1e-6);
+    assert.ok(res.joint.targetOilYen <= res.joint.oilPoolEq + 1e-6);
+    if (ph === 0) assert.equal(res.projPos["2038"], 0);
+  }
+});

@@ -381,5 +381,83 @@
     };
   }
 
-  return { TAX_RATE, DRIFT_BAND, fmtSignedPct, jpxEtfTick, roundTick, jstNow, tradingStatus, strayHoldings, planOrders, computeAnnualTaxSummary };
+  // V5 Zero-Trim Self-Expanding Defense Pool profiles (joint Japan 特定口座 with scheme-a-signal).
+  // Core ratio + normal bull oil budget == 100%, so Scheme A is NEVER forced-sold to fund 2038.T.
+  // When Scheme A turns defensive and frees cash, 2038.T automatically expands up to capDef (100% cash, zero margin).
+  const JOINT_PROFILES = {
+    V5_80: { key: "V5_80", label: "V5 零强卖 80A + 油(20→45%)", coreRatio: 0.80, capBull: 0.20, capDef: 0.45 },
+    V5_85: { key: "V5_85", label: "V5 零强卖 85A + 油(15→40%)", coreRatio: 0.85, capBull: 0.15, capDef: 0.40 },
+  };
+  const SPLIT_ORDER_THRESHOLD_JPY = 15000000; // 1,500万円 liquidity split warning
+
+  function planJointOrders(meta, targetW, maxW, prices, positions, avgCosts, availableCash, totalAccountEq, opts = {}) {
+    const profile = JOINT_PROFILES[opts.profileKey] || JOINT_PROFILES.V5_80;
+    const isInit = !!opts.isInit;
+    const limitPct = Number.isFinite(opts.limitPct) ? opts.limitPct : 0.01;
+    const deposit = Math.max(0, Number(opts.deposit) || 0);
+    const px = Number(prices["2038"]) || 0;
+    const curShares = Math.max(0, Math.round(positions["2038"] || 0));
+    const oilVal = curShares * px;
+    const effCash = Math.max(0, Number(availableCash) || 0);
+    const oilPoolEq = effCash + oilVal;
+    const totEq = Math.max(oilPoolEq, Math.max(0, Number(totalAccountEq) || 0));
+    const schemeAVal = Math.max(0, totEq - oilPoolEq);
+
+    const rawTw = Number(targetW && targetW["2038"]) || 0;
+    const phase = maxW > 1e-9 ? Math.max(0, Math.min(1, rawTw / maxW)) : 0;
+    const oilBudgetYen = Math.min(totEq * profile.capDef, oilPoolEq);
+    const targetOilYen = oilBudgetYen * phase;
+    const poolTargetW = oilPoolEq > 1e-6 ? Math.min(1, targetOilYen / oilPoolEq) : 0;
+
+    const basePlan = planOrders(
+      meta, ["2038"], { "2038": poolTargetW }, prices,
+      { "2038": curShares }, avgCosts, effCash, isInit, limitPct, deposit
+    );
+
+    const totalOrderYen =
+      basePlan.buyOrders.reduce((s, o) => s + o.estCost, 0) +
+      basePlan.sellOrders.reduce((s, o) => s + o.estGross, 0);
+    const projOilVal = (basePlan.projPos["2038"] || 0) * px;
+    const projTotalEq = schemeAVal + basePlan.projEq;
+
+    return {
+      ...basePlan,
+      joint: {
+        profile,
+        phase,
+        totalAccountEq: totEq,
+        schemeAVal,
+        schemeARatio: totEq > 0 ? schemeAVal / totEq : 0,
+        oilPoolEq,
+        oilPoolRatio: totEq > 0 ? oilPoolEq / totEq : 0,
+        oilBudgetYen,
+        oilBudgetRatio: totEq > 0 ? oilBudgetYen / totEq : 0,
+        targetOilYen,
+        targetWeightInTotal: totEq > 0 ? targetOilYen / totEq : 0,
+        curWeightInTotal: totEq > 0 ? oilVal / totEq : 0,
+        projWeightInTotal: projTotalEq > 0 ? projOilVal / projTotalEq : 0,
+        projCashInTotal: projTotalEq > 0 ? basePlan.projCash / projTotalEq : 0,
+        poolTargetW,
+        isDefenseExpanded: totEq > 0 && (oilPoolEq / totEq) > (profile.capBull + 0.03),
+        splitOrderHint: totalOrderYen >= SPLIT_ORDER_THRESHOLD_JPY,
+        totalOrderYen,
+      },
+    };
+  }
+
+  return {
+    TAX_RATE,
+    DRIFT_BAND,
+    JOINT_PROFILES,
+    SPLIT_ORDER_THRESHOLD_JPY,
+    fmtSignedPct,
+    jpxEtfTick,
+    roundTick,
+    jstNow,
+    tradingStatus,
+    strayHoldings,
+    planOrders,
+    planJointOrders,
+    computeAnnualTaxSummary,
+  };
 });
