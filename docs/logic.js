@@ -381,17 +381,19 @@
     };
   }
 
-  // V5 Zero-Trim Self-Expanding Defense Pool profiles (joint Japan 特定口座 with scheme-a-signal).
+  // V6 Zero-Trim Self-Expanding Defense Pool profiles (joint Japan 特定口座 with scheme-a-signal).
   // Core ratio + normal bull oil budget == 100%, so Scheme A is NEVER forced-sold to fund 2038.T.
-  // When Scheme A turns defensive and frees cash, 2038.T automatically expands up to capDef (100% cash, zero margin).
+  // When Scheme A turns defensive and frees cash, 2038.T automatically expands up to capDef (50% / 45%, matching V7's native 50% safety cap, zero margin).
   const JOINT_PROFILES = {
-    V5_80: { key: "V5_80", label: "V5 零强卖 80A + 油(20→45%)", coreRatio: 0.80, capBull: 0.20, capDef: 0.45 },
-    V5_85: { key: "V5_85", label: "V5 零强卖 85A + 油(15→40%)", coreRatio: 0.85, capBull: 0.15, capDef: 0.40 },
+    V6_80: { key: "V6_80", label: "V6 零强卖 80A + 油(20→50%)", coreRatio: 0.80, capBull: 0.20, capDef: 0.50 },
+    V6_85: { key: "V6_85", label: "V6 零强卖 85A + 油(15→45%)", coreRatio: 0.85, capBull: 0.15, capDef: 0.45 },
   };
+  const LEGACY_PROFILE_ALIAS = { V5_80: "V6_80", V5_85: "V6_85" };
   const SPLIT_ORDER_THRESHOLD_JPY = 15000000; // 1,500万円 liquidity split warning
 
   function planJointOrders(meta, targetW, maxW, prices, positions, avgCosts, availableCash, totalAccountEq, opts = {}) {
-    const profile = JOINT_PROFILES[opts.profileKey] || JOINT_PROFILES.V5_80;
+    const resolvedKey = LEGACY_PROFILE_ALIAS[opts.profileKey] || opts.profileKey;
+    const profile = JOINT_PROFILES[resolvedKey] || JOINT_PROFILES.V6_80;
     const isInit = !!opts.isInit;
     const limitPct = Number.isFinite(opts.limitPct) ? opts.limitPct : 0.01;
     const deposit = Math.max(0, Number(opts.deposit) || 0);

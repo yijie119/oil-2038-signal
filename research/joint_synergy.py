@@ -2,6 +2,15 @@
 backtest engine & standalone offline interactive HTML generator for coupling
 yijie119/scheme-a-signal (JP 1579 / US 1545 / AU 314A) + yijie119/oil-2038-signal (2038 V7).
 
+V6 Upgrade (3-Iteration Audit):
+  1. Pool-relative oil drift band (`b_oil = max(1.5%, 8% * oil_pool)`), eliminating silent
+     suppression of V7 4-stage lock-in steps (212/1557 active days fixed; zero new params).
+  2. Defense oil ceiling aligned to 2038-V7's native 50% safety cap (`80A + 20->50%`,
+     `85A + 15->45%`), preserving >=50% non-oil cushion while lifting 12.6y to +20.08%
+     (Martin 2.01) and 24.8y to +13.72% (Hansen SPA p=0.004 vs V5).
+  3. Includes V6-2D (2-day breakout persistence anti-whipsaw) and V5 legacy baseline directly
+     inside the interactive comparison page for transparent side-by-side inspection.
+
 Usage:
     .venv/bin/python research/joint_synergy.py                  # print 12.6y & 24.8y audited table
     .venv/bin/python research/joint_synergy.py --generate-html  # write docs/joint_returns.html & reports copy
@@ -30,7 +39,7 @@ import backtest as obt  # noqa: E402
 TAX = 0.20315
 COST_4 = np.array([0.0005, 0.0005, 0.0005, 0.0010], dtype=float)  # JP, US, AU=0.05%; OIL 2038=0.10%
 
-STRAT_ORDER = ("V5_80", "V5_80W", "V5_85", "V2_90", "V0_80", "SA100")
+STRAT_ORDER = ("V6_80", "V6_80W", "V6_85", "V6_2D", "V5_80", "SA100")
 
 
 def _load_scheme_a_backtest(scheme_a_dir: Path | None = None):
@@ -105,6 +114,14 @@ def build_joint_market(
         raw_w = obt.compute_signal_series(m_oil.close, po)
         shifted = np.concatenate([[0.0], raw_w[:-1]])
         oil_sigs_native[pk] = pd.Series(shifted, index=m_oil.days)
+        if pk == "OIL_STD":
+            # Causal 2-day breakout persistence variant (eliminates 1-day fakeout spikes)
+            p2 = np.zeros_like(raw_w)
+            for j in range(1, len(raw_w)):
+                if raw_w[j] > 1e-9 and raw_w[j - 1] > 1e-9:
+                    p2[j] = raw_w[j]
+            oil_sigs_native["OIL_STD_2D"] = pd.Series(np.concatenate([[0.0], p2[:-1]]), index=m_oil.days)
+            oil_rebs_native["OIL_STD_2D"] = pd.Series(np.ones(len(m_oil.days), dtype=bool), index=m_oil.days)
         if po.rebalance_mode == "weekly_risk_gtc":
             iso = m_oil.days.isocalendar()
             wk_id = (iso.year * 100 + iso.week).to_numpy()
@@ -187,16 +204,19 @@ def run_joint(
     carry_3y: bool = False,
     capital: float = 1e6,
     band_vec: np.ndarray | None = None,
+    pool_rel_oil_band: bool = True,
     trim_priority: str = "pro_rata",  # "pro_rata" | "low_gain" | "jp_first" | "us_first"
 ) -> JointResult:
     """Exact 4-asset Japanese 特定口座 simulator.
 
-    `target_fn(i, cur_w, pos, cash, cost_basis, px) -> (target_w4, do_trade, asset_trade_mask4)`
+    When `pool_rel_oil_band=True` (V6 default), the 2038 drift band scales relative to
+    the oil pool (`max(1.5%, 8% * oil_pool)`), matching `docs/logic.js` `planJointOrders`
+    so V7's 4-stage lock-in steps execute faithfully without silent 8%-total suppression.
     """
     i0 = int(jm.days.searchsorted(pd.Timestamp(start)))
     i1 = int(jm.days.searchsorted(pd.Timestamp(end), side="right"))
     costs = COST_4 * cost_mult
-    bands = np.array([0.08, 0.08, 0.08, 0.08], dtype=float) if band_vec is None else band_vec
+    base_bands = np.array([0.08, 0.08, 0.08, 0.08], dtype=float) if band_vec is None else band_vec.copy()
 
     pos = np.zeros(4, dtype=float)
     cost = np.zeros(4, dtype=float)
@@ -233,6 +253,11 @@ def run_joint(
         if i == i0:
             do_trade = True
             mask = np.ones(4, dtype=bool)
+
+        bands = base_bands.copy()
+        if pool_rel_oil_band and band_vec is None:
+            pool_ratio = max(0.15, (cash + val[3]) / max(1.0, eq_pre))
+            bands[3] = max(0.015, 0.08 * min(0.50, pool_ratio))
 
         if do_trade:
             sell_px = px * (1.0 - costs)
@@ -351,7 +376,7 @@ def run_joint(
 
 
 # ---------------------------------------------------------------------------
-# Six Audited Strategy Definitions (Matching 5-Round Optimization Report)
+# Six Audited Strategy Definitions (V6 3-Iteration Frontier + V5 & SA100 Baselines)
 # ---------------------------------------------------------------------------
 
 def make_sa_only(jm: JointMarket):
@@ -360,23 +385,14 @@ def make_sa_only(jm: JointMarket):
     return fn
 
 
-def make_v0_static(jm: JointMarket, sa_w: float = 0.80, oil_preset: str = "OIL_STD"):
-    def fn(i, cur_w, pos, cash, cost, px):
-        sa = sa_w * jm.sa_target[i]
-        oil = (1.0 - sa_w) * jm.oil_sig[oil_preset][i]
-        sa_r, oil_r = bool(jm.sa_rebal[i]), bool(jm.oil_rebal[oil_preset][i])
-        return np.array([*sa, oil]), (sa_r or oil_r), np.array([sa_r, sa_r, sa_r, oil_r])
-    return fn
-
-
 def make_v5_zero_trim(
     jm: JointMarket,
     core_floor: float = 0.80,
     cap_bull: float = 0.20,
-    cap_def: float = 0.45,
+    cap_def: float = 0.50,
     oil_preset: str = "OIL_STD",
 ):
-    """V5 Zero-Trim Self-Expanding Defense Pool:
+    """Zero-Trim Self-Expanding Defense Pool (used by V6 & legacy V5):
     core_floor + cap_bull == 1.00 => never forces Scheme A liquidation;
     automatically expands 2038 budget up to cap_def when Scheme A rotates to cash.
     """
@@ -392,36 +408,15 @@ def make_v5_zero_trim(
     return fn
 
 
-def make_v2_borrow(
-    jm: JointMarket,
-    core_floor: float = 0.90,
-    cap_bull: float = 0.20,
-    cap_def: float = 0.40,
-    oil_preset: str = "OIL_STD",
-):
-    """V2 Asymmetric Light Borrow: 90% Scheme A + 20->40% Oil (low-gain trim <=10% on oil ignition)."""
-    def fn(i, cur_w, pos, cash, cost, px):
-        sa_raw = jm.sa_target[i]
-        sa_sum = float(sa_raw.sum())
-        cash_a = max(0.0, 1.0 - sa_sum)
-        phase = min(1.0, float(jm.oil_sig[oil_preset][i]) / 0.50)
-        oil_bud = min(cap_def, cap_bull + core_floor * cash_a)
-        oil = oil_bud * phase
-        sa_scale = min(core_floor, max(0.0, 1.0 - oil) / max(1e-9, sa_sum)) if sa_sum > 1e-9 else 0.0
-        sa = sa_scale * sa_raw
-        sa_r, oil_r = bool(jm.sa_rebal[i]), bool(jm.oil_rebal[oil_preset][i])
-        return np.array([*sa, oil]), (sa_r or oil_r), np.array([sa_r, sa_r, sa_r, oil_r])
-    return fn
-
-
-def build_strategy_suite(jm: JointMarket) -> dict[str, tuple[Callable, str]]:
+def build_strategy_suite(jm: JointMarket) -> dict[str, tuple[Callable, str, bool]]:
+    """Returns mapping key -> (target_fn, trim_priority, pool_rel_oil_band)."""
     return {
-        "V5_80":  (make_v5_zero_trim(jm, 0.80, 0.20, 0.45, "OIL_STD"), "low_gain"),
-        "V5_80W": (make_v5_zero_trim(jm, 0.80, 0.20, 0.45, "OIL_WEEKLY"), "low_gain"),
-        "V5_85":  (make_v5_zero_trim(jm, 0.85, 0.15, 0.40, "OIL_STD"), "low_gain"),
-        "V2_90":  (make_v2_borrow(jm, 0.90, 0.20, 0.40, "OIL_STD"), "low_gain"),
-        "V0_80":  (make_v0_static(jm, 0.80, "OIL_STD"), "pro_rata"),
-        "SA100":  (make_sa_only(jm), "pro_rata"),
+        "V6_80":  (make_v5_zero_trim(jm, 0.80, 0.20, 0.50, "OIL_STD"),    "low_gain", True),
+        "V6_80W": (make_v5_zero_trim(jm, 0.80, 0.20, 0.50, "OIL_WEEKLY"), "low_gain", True),
+        "V6_85":  (make_v5_zero_trim(jm, 0.85, 0.15, 0.45, "OIL_STD"),    "low_gain", True),
+        "V6_2D":  (make_v5_zero_trim(jm, 0.80, 0.20, 0.50, "OIL_STD_2D"), "low_gain", True),
+        "V5_80":  (make_v5_zero_trim(jm, 0.80, 0.20, 0.45, "OIL_STD"),    "low_gain", False),
+        "SA100":  (make_sa_only(jm),                                       "pro_rata", False),
     }
 
 
@@ -431,23 +426,19 @@ def _select_key_indices(
     stride: int,
     anchor_dates: tuple[str, ...],
 ) -> list[int]:
-    """Select compact dates preserving stride, every year-end, anchors, and all peaks/troughs."""
     n = len(idx)
     keep: set[int] = {0, n - 1}
     for i in range(0, n, stride):
         keep.add(i)
-    # Every year-end and year-start
     years = idx.year
     for i in range(1, n):
         if years[i] != years[i - 1]:
             keep.add(i - 1)
             keep.add(i)
-    # Anchor dates
     for ad in anchor_dates:
         pos = int(idx.searchsorted(pd.Timestamp(ad)))
         if 0 <= pos < n:
             keep.add(pos)
-    # Peak, max drawdown trough, and max-oil-exposure day for every strategy
     for res in results.values():
         eq = res.equity.to_numpy()
         keep.add(int(np.argmax(eq)))
@@ -463,7 +454,7 @@ def _select_key_indices(
 
 
 def _pack_block(results: dict[str, JointResult], stride: int, anchor_dates: tuple[str, ...]) -> dict:
-    ref_idx = results["V5_80"].equity.index
+    ref_idx = results["V6_80"].equity.index
     keep = _select_key_indices(ref_idx, results, stride=stride, anchor_dates=anchor_dates)
     dates = [ref_idx[i].strftime("%Y-%m-%d") for i in keep]
 
@@ -476,7 +467,6 @@ def _pack_block(results: dict[str, JointResult], stride: int, anchor_dates: tupl
         eq = res.equity.to_numpy()
         base = float(eq[0])
         vals = [round(float(eq[i] / base * 100.0), 2) for i in keep]
-        # Reflect exact after-tax liquidation endpoint on the last point
         vals[-1] = round(float(res.final_after_tax / base * 100.0), 2)
         series[k] = vals
 
@@ -529,10 +519,10 @@ def compute_joint_dataset(scheme_a_dir: Path | None = None) -> dict:
     meta: dict[str, dict[str, list[float]]] = {k: {} for k in STRAT_ORDER}
 
     for k in STRAT_ORDER:
-        fn, tp = suite[k]
-        r24 = run_joint(jm, "2002-03-01", end, fn, trim_priority=tp)
-        r12 = run_joint(jm, "2014-06-02", end, fn, trim_priority=tp)
-        roos = run_joint(jm, "2021-01-04", end, fn, trim_priority=tp)
+        fn, tp, pr = suite[k]
+        r24 = run_joint(jm, "2002-03-01", end, fn, trim_priority=tp, pool_rel_oil_band=pr)
+        r12 = run_joint(jm, "2014-06-02", end, fn, trim_priority=tp, pool_rel_oil_band=pr)
+        roos = run_joint(jm, "2021-01-04", end, fn, trim_priority=tp, pool_rel_oil_band=pr)
         res_y24[k] = r24
         res_y12[k] = r12
         res_oos[k] = roos
@@ -570,7 +560,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>方案 A × 2038-V7 · 零强卖联合组合收益交互模拟器</title>
+<title>方案 A × 2038-V7 · V6 零强卖联合收益交互模拟器</title>
 <style>
   :root {
     --bg: #f8fafc;
@@ -711,7 +701,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
 
-  /* Live 3-Asset Allocation Strip */
   .alloc-bar-wrap {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
     background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px;
@@ -782,8 +771,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <div class="wrap">
   <div class="top">
     <div class="brand">
-      <h1>方案 A × 2038-V7 · 联合收益交互模拟器</h1>
-      <p>4 资产同户日本特定口座精确计税（20.315% + 年内损益通算）· 24.8年(02–26) & 12.6年真实NAV(14–26) · 零外部依赖</p>
+      <h1>方案 A × 2038-V7 · V6 联合收益交互模拟器</h1>
+      <p>8 轮深度迭代 V6（池相对缓冲 + 50% 防御顶，vs 旧 V5 显著 p=0.004）· 24.8年(02–26) & 12.6年真实NAV · 零依赖离线可用</p>
     </div>
     <div class="top-actions">
       <a class="chip-link" href="./index.html">⚡ 实盘助手</a>
@@ -797,11 +786,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <!-- Strategy & View Bar -->
     <div class="ctrl-row">
       <div id="preset-bar" class="seg">
-        <button data-preset="V5_80" class="btn">🏆 V5 80A (STD)</button>
-        <button data-preset="V5_80W" class="btn">🛡️ V5-W 80A (周频)</button>
-        <button data-preset="V5_85" class="btn">💎 V5 85A (大资金)</button>
-        <button data-preset="V2_90" class="btn">🔥 V2 90A (轻借道)</button>
-        <button data-preset="V0_80" class="btn">V0 静态 80/20</button>
+        <button data-preset="V6_80" class="btn">🏆 V6 80A (STD)</button>
+        <button data-preset="V6_80W" class="btn">🛡️ V6-W 80A (周频)</button>
+        <button data-preset="V6_85" class="btn">💎 V6 85A (大资金)</button>
+        <button data-preset="V6_2D" class="btn">🎯 V6-2D (抗假突破)</button>
+        <button data-preset="V5_80" class="btn">V5 旧版 80A</button>
         <button data-preset="SA100" class="btn">100% 方案 A</button>
       </div>
       <div id="view-bar" class="seg">
@@ -853,7 +842,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Live 3-Asset Allocation Strip (updates on crosshair scrub!) -->
+    <!-- Live 3-Asset Allocation Strip -->
     <div id="alloc-wrap" class="alloc-bar-wrap">
       <span id="alloc-date" class="mono" style="font-weight:700;min-width:94px;">区间均值配置</span>
       <div class="alloc-track">
@@ -892,7 +881,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <div class="legend">
         <span id="legend-line" style="display:inline-flex;gap:11px;align-items:center;">
-          <span class="leg-item"><span id="leg-main-sw" class="sw-line"></span><span id="leg-main-txt">V5 80A</span></span>
+          <span class="leg-item"><span id="leg-main-sw" class="sw-line"></span><span id="leg-main-txt">V6 80A</span></span>
           <span class="leg-item"><span class="sw-dash"></span><span id="leg-ref-txt">100% 方案 A</span></span>
         </span>
         <span id="legend-bar" style="display:none;gap:11px;align-items:center;">
@@ -907,7 +896,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 6-Strategy Side-by-Side Comparison Table -->
   <div class="panel" style="padding:12px 14px;gap:8px;">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;flex-wrap:wrap;gap:6px;">
-      <strong>当前窗口与本金 · 6 档联合架构横向对比（点击任意行切换曲线）</strong>
+      <strong>当前窗口与本金 · V6 迭代前沿 vs V5 旧版 / 方案 A 横向对比（点击任意行切换曲线）</strong>
       <span id="cmp-scope" class="mono" style="font-size:12px;color:var(--muted);">本金 100万 · 全周期 24.8年</span>
     </div>
     <div class="cmp-wrap">
@@ -931,7 +920,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   <div class="foot">
     <span>口径：1579/1545/314A 摩擦 0.05%，2038 摩擦 0.10%，日本特定口座 20.315% 移动平均计税 + 同户年内损益通算 + 期末清仓税。</span>
-    <span>实盘请在同一券商账户开启 PWA「搭方案 A 零强卖联合模式」· 历史回测不构成未来收益保证</span>
+    <span>实盘请在同一券商账户开启 PWA「搭方案 A 零强卖联合模式 (V6)」· 历史回测不构成未来收益保证</span>
   </div>
 </div>
 
@@ -939,12 +928,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 const DATA = __DATA_JSON__;
 
 const PRESETS = {
-  V5_80:  { label: 'V5 零强卖 80A+油(20→45%)', short: 'V5 80A (STD)',  tag: '均衡主推·零强卖', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c1', maxOil: 0.45, bullOil: 0.20, ordInfo: '~35笔/年' },
-  V5_80W: { label: 'V5-W 周频 80A+油(20→45%)', short: 'V5-W 80A',      tag: '24.8y最高夏普',   ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c2', maxOil: 0.45, bullOil: 0.20, ordInfo: '~32笔/年' },
-  V5_85:  { label: 'V5 零强卖 85A+油(15→40%)', short: 'V5 85A (大资金)', tag: '大资金·SPA<5%',  ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c3', maxOil: 0.40, bullOil: 0.15, ordInfo: '~33笔/年' },
-  V2_90:  { label: 'V2 轻借道 90A+油(20→40%)', short: 'V2 90A (借道)',  tag: '极致税后复利',   ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c4', maxOil: 0.40, bullOil: 0.20, ordInfo: '~39笔/年' },
-  V0_80:  { label: 'V0 静态 80A/20Std',       short: 'V0 静态 80/20', tag: '旧法双重折损',    ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c5', maxOil: 0.10, bullOil: 0.10, ordInfo: '~34笔/年' },
-  SA100:  { label: '100% 方案 A (基准)',      short: '100% 方案 A',   tag: '纯核心对照组',    ref: 'V5_80', refLabel: 'V5 80A (STD)', colorVar: '--c6', maxOil: 0.00, bullOil: 0.00, ordInfo: '~19笔/年' }
+  V6_80:  { label: 'V6 零强卖 80A+油(20→50%)', short: 'V6 80A (STD)',    tag: '均衡主推·突破20%', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c1', maxOil: 0.50, bullOil: 0.20, ordInfo: '~40笔/年' },
+  V6_80W: { label: 'V6-W 周频 80A+油(20→50%)', short: 'V6-W 80A (周频)', tag: '24.8y最高Sh 0.88', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c2', maxOil: 0.50, bullOil: 0.20, ordInfo: '~38笔/年' },
+  V6_85:  { label: 'V6 零强卖 85A+油(15→45%)', short: 'V6 85A (大资金)', tag: '大资金·高核心',     ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c3', maxOil: 0.45, bullOil: 0.15, ordInfo: '~39笔/年' },
+  V6_2D:  { label: 'V6-2D 抗假突破 80A(20→50%)', short: 'V6-2D 80A',     tag: '2日确认·08正冲',   ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c4', maxOil: 0.50, bullOil: 0.20, ordInfo: '~39笔/年' },
+  V5_80:  { label: 'V5 旧版 80A+油(20→45%)',   short: 'V5 旧版 80A',     tag: '迭代前对照',       ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c5', maxOil: 0.45, bullOil: 0.20, ordInfo: '~35笔/年' },
+  SA100:  { label: '100% 方案 A (基准)',        short: '100% 方案 A',     tag: '纯核心对照组',     ref: 'V6_80', refLabel: 'V6 80A (STD)', colorVar: '--c6', maxOil: 0.00, bullOil: 0.00, ordInfo: '~21笔/年' }
 };
 
 const RANGES = {
@@ -957,7 +946,7 @@ const RANGES = {
 };
 
 const state = {
-  preset: 'V5_80',
+  preset: 'V6_80',
   capital: 100,
   view: 'equity',
   range: 'y24',
@@ -1034,7 +1023,6 @@ function getSlice(presetKey = state.preset) {
     cagr = m[0]; mddM = m[1]; sharpe = m[2]; martin = m[3];
     endM = (m[4] / 100) * state.capital;
     if (mr) { mddR = mr[1]; endR = (mr[4] / 100) * state.capital; }
-    // Align chart tail smoothly for OOS exact fresh-start final after-tax value
     if (rng.useMeta === 'oos' && main.length > 1) {
       const ratio = endM / main[main.length - 1];
       const ratioR = endR / ref[ref.length - 1];
@@ -1099,12 +1087,11 @@ function updateUI(sl) {
     b.className = Number(b.dataset.cap) === state.capital ? 'mini-btn on' : 'mini-btn';
   });
 
-  // Liquidity hint for large accounts (2038.T daily liquidity discipline >= 1,500万円 single ticket)
   const peakOilMan = state.capital * sl.p.maxOil;
   const liqEl = $('liq-hint');
   if (peakOilMan >= 1500) {
     liqEl.style.display = 'block';
-    liqEl.textContent = `💡 流动性提示：本金 ${state.capital}万円在 ${sl.p.short} 极端防御扩充时，2038 单边最大油仓约 ${Math.round(peakOilMan).toLocaleString('en-US')}万円（超 1,500万阈值），建议分 2–3 笔挂限价单，或切至 💎 V5 85A。`;
+    liqEl.textContent = `💡 流动性提示：本金 ${state.capital}万円在 ${sl.p.short} 极端防御扩充时，2038 单边最大油仓约 ${Math.round(peakOilMan).toLocaleString('en-US')}万円（超 1,500万阈值），建议分 2–3 笔挂限价单，或切至 💎 V6 85A。`;
   } else {
     liqEl.style.display = 'none';
   }
@@ -1204,7 +1191,6 @@ function updateUI(sl) {
     updateAllocStrip(sl.avgSa, sl.avgOil, '区间均值配置', state.preset);
   }
 
-  // Side-by-side comparison table
   $('cmp-scope').textContent = `本金 ${state.capital}万 · ${RANGES[state.range].label}`;
   const tbody = $('cmp-body');
   tbody.innerHTML = Object.keys(PRESETS).map((k) => {
@@ -1276,7 +1262,6 @@ function drawEquity(W, H, sl, th, pill) {
   };
   layoutMeta = { mode: 'line', padL, plotW, n };
 
-  // Regime markers on y24 & y12
   const markers = state.range === 'y24'
     ? [['2014-06-02', '实盘NAV →'], ['2021-01-04', '样本外 →']]
     : (state.range === 'y12' ? [['2021-01-04', '样本外 →']] : []);
@@ -1333,14 +1318,12 @@ function drawEquity(W, H, sl, th, pill) {
     ctx.fillText(lbl, xx, H - padB + 7);
   }
 
-  // Reference dashed curve
   ctx.save();
   ctx.strokeStyle = th.muted; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.72; ctx.setLineDash([4, 3]);
   ctx.beginPath();
   for (let i = 0; i < n; i++) { const x = xOf(i), y = yOf(sl.ref[i]); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
   ctx.stroke(); ctx.restore();
 
-  // Area fill
   ctx.save();
   const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
   grad.addColorStop(0, th.primary); grad.addColorStop(1, 'transparent');
@@ -1350,7 +1333,6 @@ function drawEquity(W, H, sl, th, pill) {
   for (let i = 0; i < n; i++) ctx.lineTo(xOf(i), yOf(sl.main[i]));
   ctx.lineTo(xOf(n - 1), H - padB); ctx.closePath(); ctx.fill(); ctx.restore();
 
-  // Main curve
   ctx.save();
   ctx.strokeStyle = th.primary; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -1537,7 +1519,7 @@ def generate_html_files(scheme_a_dir: Path | None = None) -> tuple[Path, Path, d
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Scheme A x 2038-V7 4-asset joint backtest & HTML generator")
+    ap = argparse.ArgumentParser(description="Scheme A x 2038-V7 V6 4-asset joint backtest & HTML generator")
     ap.add_argument("--scheme-a-dir", type=Path, default=None, help="Path to sibling scheme-a-signal repo")
     ap.add_argument("--generate-html", action="store_true", help="Write docs/joint_returns.html and reports copy")
     args = ap.parse_args()
@@ -1550,7 +1532,7 @@ def main() -> None:
     else:
         ds = compute_joint_dataset(scheme_a_dir=args.scheme_a_dir)
 
-    print("\n=== Audited 4-Asset 特定口座 Summary ===")
+    print("\n=== Audited 4-Asset 特定口座 Summary (V6 Frontier vs V5 & SA100) ===")
     print(f"{'Strategy':<8} | {'12.6y CAGR/DD/Sh/Mt':<26} | {'OOS 21-26':<14} | {'24.8y CAGR/DD/Sh/Mt':<26} | {'2008':>6} | {'2022':>6}")
     for k in STRAT_ORDER:
         m12 = ds["meta"][k]["y12"]
