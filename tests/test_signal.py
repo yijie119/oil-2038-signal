@@ -219,3 +219,240 @@ def test_notify_deduplication_and_flip(tmp_path: Path) -> None:
     assert "周中风控锁利" in msg_trm
     assert "50% → 25%" in msg_trm
     assert notify.build_message(trm, trm) is None
+
+
+def _make_sa_signal(
+    asof: str = "2026-06-16",
+    weights: dict[str, float] | None = None,
+    rebal_date: str = "2026-07-01",
+    tranche: str = "A",
+    signal_date: str = "2026-06-30",
+    tranche_a_sig: str | None = None,
+    blockers: list[str] | None = None,
+) -> dict:
+    w = weights if weights is not None else {"1579": 0.50, "1545": 0.50, "314A": 0.0}
+    cash = max(0.0, 1.0 - sum(w.values()))
+    return {
+        "schema_version": 2,
+        "asof_date": asof,
+        "last_tokyo_date": asof,
+        "generated_at_jst": f"{asof} 07:05 JST",
+        "calendar": {"is_tse_open_today": True, "is_tranche_a_day": asof == rebal_date and tranche == "A"},
+        "rebal_schedule": [
+            {"date": rebal_date, "tranche": tranche, "signal_date": signal_date},
+            {"date": "2026-07-15", "tranche": "B", "signal_date": "2026-07-14"},
+        ],
+        "tse_closed_weekdays": [],
+        "warnings": [],
+        "presets": {
+            "A_1579": {
+                "label": "方案 A · 标准版",
+                "mode": "A",
+                "assets": ["1579", "1545", "314A"],
+                "is_rebal_today": asof == rebal_date,
+                "blockers": blockers or [],
+                "target_weights": w,
+                "target_cash": cash,
+                "tranche_a": {"signal_date": tranche_a_sig or signal_date},
+                "tranche_b": {"signal_date": "2026-06-12"},
+            }
+        },
+    }
+
+
+def _make_quiet_oil(tmp_path: Path, asof: date = date(2026, 6, 16)) -> dict:
+    d = _make_offline_dir(tmp_path, end_date=date(2026, 6, 15))
+    sig = u.build_payload(asof, offline_dir=d)
+    sig["warnings"] = []
+    for k in ("OIL_STD", "OIL_WEEKLY", "OIL_SNIPER"):
+        sig["presets"][k]["is_rebal_today"] = False
+        sig["presets"][k]["blockers"] = []
+        sig["presets"][k]["target_weights"] = {"2038": 0.0}
+        sig["presets"][k]["prev_target_weights"] = {"2038": 0.0}
+        sig["presets"][k]["target_cash"] = 1.0
+    sig["presets"]["OIL_WEEKLY"]["emergency_stop"] = False
+    sig["presets"]["OIL_WEEKLY"]["risk_trim"] = False
+    return sig
+
+
+def test_v6_joint_notify_defense_expansion_and_contraction(tmp_path: Path) -> None:
+    oil_quiet = _make_quiet_oil(tmp_path)
+    sa_bull = _make_sa_signal(asof="2026-06-16", weights={"1579": 0.50, "1545": 0.50, "314A": 0.0})
+    sa_def = _make_sa_signal(asof="2026-06-16", weights={"1579": 0.0, "1545": 0.0, "314A": 0.0})
+
+    # Quiet day with unchanged defense or first boot -> silence (zero spam)
+    assert notify.build_message(oil_quiet, None, sa_cur=sa_def) is None
+    assert notify.build_message(oil_quiet, oil_quiet, sa_cur=sa_def, sa_prev=sa_def) is None
+
+    # Defense pool expands (20% -> 50% on V6_80) -> alert fired once & deduplicated
+    msg_exp = notify.build_message(
+        oil_quiet,
+        oil_quiet,
+        pages_url="https://yijie119.github.io/oil-2038-signal/",
+        sa_cur=sa_def,
+        sa_prev=sa_bull,
+        joint_profile="V6_80",
+    )
+    assert msg_exp is not None
+    assert "防御池自动扩充" in msg_exp
+    assert "20% 自动扩至 50%" in msg_exp
+    assert "joint.html" in msg_exp
+    assert notify.build_message(oil_quiet, oil_quiet, sa_cur=sa_def, sa_prev=sa_def) is None
+
+    # V6_85 expands 15% -> 45%
+    msg_85 = notify.build_message(oil_quiet, oil_quiet, sa_cur=sa_def, sa_prev=sa_bull, joint_profile="V6_85")
+    assert msg_85 is not None
+    assert "15% 自动扩至 45%" in msg_85
+
+    # Defense pool contracts (50% -> 20%) -> contraction notice
+    msg_con = notify.build_message(oil_quiet, oil_quiet, sa_cur=sa_bull, sa_prev=sa_def, joint_profile="V6_80")
+    assert msg_con is not None
+    assert "防御池自动收缩" in msg_con
+    assert "50% 回落至 20%" in msg_con
+
+
+def test_v6_joint_notify_non_sa_day_zero_forced_sell_and_split_order(tmp_path: Path) -> None:
+    oil_breakout = _make_quiet_oil(tmp_path)
+    oil_breakout["presets"]["OIL_STD"]["is_rebal_today"] = True
+    oil_breakout["presets"]["OIL_STD"]["prev_target_weights"] = {"2038": 0.0}
+    oil_breakout["presets"]["OIL_STD"]["target_weights"] = {"2038": 0.50}
+    oil_breakout["presets"]["OIL_STD"]["target_cash"] = 0.50
+
+    sa_def = _make_sa_signal(asof="2026-06-16", weights={"1579": 0.0, "1545": 0.0, "314A": 0.0})
+
+    # Without ACCOUNT_JPY -> shows zero-forced-sell guardrail + threshold split hint (>= 3,000万)
+    msg_hint = notify.build_message(
+        oil_breakout, None, pages_url="https://yijie119.github.io/oil-2038-signal/", sa_cur=sa_def
+    )
+    assert msg_hint is not None
+    assert "V6 零强卖护栏" in msg_hint
+    assert "严禁强卖方案 A" in msg_hint
+    assert "同户 2038 目标 50.0%" in msg_hint
+    assert "3,000 万円" in msg_hint
+
+    # With ACCOUNT_JPY = 40M JPY (50% -> 20M >= 15M) -> explicit split-order alert (2 batches)
+    msg_big = notify.build_message(oil_breakout, None, sa_cur=sa_def, account_jpy=40_000_000)
+    assert msg_big is not None
+    assert "大额流动性拆单提醒" in msg_big
+    assert "2,000 万円" in msg_big
+    assert "拆 2 批" in msg_big
+
+    # With ACCOUNT_JPY = 20M JPY (50% -> 10M < 15M) -> no big-order split alert
+    msg_small = notify.build_message(oil_breakout, None, sa_cur=sa_def, account_jpy=20_000_000)
+    assert msg_small is not None
+    assert "大额流动性拆单提醒" not in msg_small
+
+    # Full stop-loss exit from 50% -> 0% on 40M JPY triggers sell-side split alert
+    oil_exit = copy.deepcopy(oil_breakout)
+    oil_exit["presets"]["OIL_STD"]["prev_target_weights"] = {"2038": 0.50}
+    oil_exit["presets"]["OIL_STD"]["target_weights"] = {"2038": 0.0}
+    oil_exit["presets"]["OIL_STD"]["target_cash"] = 1.0
+    msg_exit = notify.build_message(oil_exit, None, sa_cur=sa_def, account_jpy=40_000_000)
+    assert msg_exit is not None
+    assert "卖出清仓规模约 2,000 万円" in msg_exit
+
+
+def test_v6_joint_notify_dual_rebalance_and_tranche_block(tmp_path: Path) -> None:
+    oil_rebal = _make_quiet_oil(tmp_path, asof=date(2026, 6, 16))
+    oil_rebal["presets"]["OIL_STD"]["is_rebal_today"] = True
+    oil_rebal["presets"]["OIL_STD"]["prev_target_weights"] = {"2038": 0.0}
+    oil_rebal["presets"]["OIL_STD"]["target_weights"] = {"2038": 0.50}
+
+    # Case 1: Today 2026-06-16 IS Scheme A Tranche A, but Scheme A JSON still on 2026-06-15 -> BLOCKED
+    sa_lag = _make_sa_signal(
+        asof="2026-06-15",
+        rebal_date="2026-06-16",
+        tranche="A",
+        signal_date="2026-06-15",
+        tranche_a_sig="2026-05-29",
+    )
+    msg_blk = notify.build_message(oil_rebal, None, sa_cur=sa_lag)
+    assert msg_blk is not None
+    assert "联合信号阻断" in msg_blk
+    assert "暂勿按旧切片调仓方案 A" in msg_blk
+
+    # Case 2: 45 min later Scheme A updates to 2026-06-16 with matching signal_date -> Dual Rebalance fires!
+    sa_ready = _make_sa_signal(
+        asof="2026-06-16",
+        weights={"1579": 0.50, "1545": 0.50, "314A": 0.0},
+        rebal_date="2026-06-16",
+        tranche="A",
+        signal_date="2026-06-15",
+        tranche_a_sig="2026-06-15",
+    )
+    msg_dual = notify.build_message(oil_rebal, oil_rebal, sa_cur=sa_ready, sa_prev=sa_lag)
+    assert msg_dual is not None
+    assert "同日双引擎联合调仓" in msg_dual
+    assert "先卖后买" in msg_dual
+    assert "損益通算" in msg_dual
+    assert "1579.T 40.0%" in msg_dual
+    assert "2038.T 20.0%" in msg_dual
+    # Subsequent identical run is deduplicated
+    assert notify.build_message(oil_rebal, oil_rebal, sa_cur=sa_ready, sa_prev=sa_ready) is None
+
+    # Case 3: Scheme A-only tranche day while oil is quiet
+    oil_quiet = _make_quiet_oil(tmp_path, asof=date(2026, 6, 16))
+    msg_sa_only = notify.build_message(oil_quiet, None, sa_cur=sa_ready)
+    assert msg_sa_only is not None
+    assert "方案 A 切片 A 调仓日" in msg_sa_only
+    assert notify.build_message(oil_quiet, oil_quiet, sa_cur=sa_ready, sa_prev=sa_ready) is None
+
+
+def test_v6_joint_notify_outage_fallback_and_webhook_payloads(tmp_path: Path) -> None:
+    oil_quiet = _make_quiet_oil(tmp_path, asof=date(2026, 6, 16))
+    sa_fresh_cache = _make_sa_signal(asof="2026-06-15", rebal_date="2026-07-01")
+
+    # Transient fetch glitch on a completely quiet day with fresh cache -> zero false alarm
+    assert (
+        notify.build_message(oil_quiet, oil_quiet, sa_cur=None, sa_prev=sa_fresh_cache, sa_error="URLError: 502")
+        is None
+    )
+
+    # Fetch failure on a known Scheme A tranche day (via sa_prev schedule) -> immediate block alert!
+    sa_tranche_cache = _make_sa_signal(asof="2026-06-15", rebal_date="2026-06-16", tranche="A")
+    msg_tr_err = notify.build_message(
+        oil_quiet, oil_quiet, sa_cur=None, sa_prev=sa_tranche_cache, sa_error="URLError: timeout"
+    )
+    assert msg_tr_err is not None
+    assert "联合信号阻断" in msg_tr_err
+    assert "URLError: timeout" in msg_tr_err
+
+    # Fetch failure on a 2038 breakout day NEVER suppresses the 2038 alert
+    oil_flip = copy.deepcopy(oil_quiet)
+    oil_flip["presets"]["OIL_STD"]["is_rebal_today"] = True
+    oil_flip["presets"]["OIL_STD"]["target_weights"] = {"2038": 0.50}
+    msg_flip_err = notify.build_message(
+        oil_flip, None, sa_cur=None, sa_prev=sa_fresh_cache, sa_error="URLError: DNS"
+    )
+    assert msg_flip_err is not None
+    assert "0% → 50%" in msg_flip_err
+    assert "URLError: DNS" in msg_flip_err
+
+    # Stale Scheme A signal (>= 3 trading days behind) triggers outage alert
+    sa_stale = _make_sa_signal(asof="2026-06-10", rebal_date="2026-07-01")
+    msg_stale = notify.build_message(oil_quiet, None, sa_cur=sa_stale)
+    assert msg_stale is not None
+    assert "跨源数据滞后提醒" in msg_stale
+
+    # Webhook payload builders for Feishu, WeCom, DingTalk, Discord/Slack
+    assert notify.build_webhook_payload("https://open.feishu.cn/open-apis/bot/v2/hook/abc", "hi") == {
+        "msg_type": "text",
+        "content": {"text": "hi"},
+    }
+    assert notify.build_webhook_payload("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=x", "hi") == {
+        "msgtype": "text",
+        "text": {"content": "hi"},
+    }
+    assert notify.build_webhook_payload("https://oapi.dingtalk.com/robot/send?access_token=x", "hi") == {
+        "msgtype": "text",
+        "text": {"content": "hi"},
+    }
+    gen = notify.build_webhook_payload("https://discord.com/api/webhooks/123/abc", "hi", title="T")
+    assert gen["content"] == "hi" and gen["text"] == "hi" and gen["title"] == "T"
+
+    # Sanitized snapshot contains zero personal keys and round-trips cleanly
+    snap = notify.sanitize_sa_snapshot(sa_fresh_cache, source_url="https://example.com/sa.json")
+    assert snap["asof_date"] == "2026-06-15"
+    assert "A_1579" in snap["presets"]
+    assert {"positions", "cash", "avgCosts", "token"}.isdisjoint(set(snap.keys()))
+

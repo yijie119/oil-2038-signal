@@ -79,19 +79,32 @@ jobs:
             python scripts/update_signal.py --out docs/signal_latest.json
           fi
 
-      - name: Notify on signal change, rebalance day, or data warning
+      - name: Notify on signal change, V6 joint events, rebalance day, or data warning
         continue-on-error: true
         env:
           NOTIFY_WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK }}
           PAGES_URL: ${{ secrets.PAGES_URL }}
-        run: python scripts/notify.py --current docs/signal_latest.json --previous "$RUNNER_TEMP/previous.json"
+          ACCOUNT_JPY: ${{ secrets.ACCOUNT_JPY }}
+          JOINT_PROFILE: ${{ vars.JOINT_PROFILE }}
+          SCHEME_A_PRESET: ${{ vars.SCHEME_A_PRESET }}
+          SCHEME_A_URL: ${{ vars.SCHEME_A_URL }}
+        run: |
+          cp docs/joint_state.json "$RUNNER_TEMP/prev_sa.json" 2>/dev/null || true
+          python scripts/notify.py \
+            --current docs/signal_latest.json \
+            --previous "$RUNNER_TEMP/previous.json" \
+            --sa-prev-file "$RUNNER_TEMP/prev_sa.json" \
+            --sa-state-out docs/joint_state.json
 
-      - name: Commit updated signal_latest.json to main
+      - name: Commit updated signal_latest.json and joint_state.json to main
         if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/signal_latest.json
+          if [ -f docs/joint_state.json ]; then
+            git add docs/joint_state.json
+          fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
