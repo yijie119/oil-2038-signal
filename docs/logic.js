@@ -385,8 +385,8 @@
   // Core ratio + normal bull oil budget == 100%, so Scheme A is NEVER forced-sold to fund 2038.T.
   // When Scheme A turns defensive and frees cash, 2038.T automatically expands up to capDef (50% / 45%, matching V7's native 50% safety cap, zero margin).
   const JOINT_PROFILES = {
-    V6_80: { key: "V6_80", label: "V6 零强卖 80A + 油(20→50%)", coreRatio: 0.80, capBull: 0.20, capDef: 0.50 },
-    V6_85: { key: "V6_85", label: "V6 零强卖 85A + 油(15→45%)", coreRatio: 0.85, capBull: 0.15, capDef: 0.45 },
+    V6_80: { key: "V6_80", label: "Joint-V6 零强卖 80A + 油(20→50%)", coreRatio: 0.80, capBull: 0.20, capDef: 0.50 },
+    V6_85: { key: "V6_85", label: "Joint-V6 零强卖 85A + 油(15→45%)", coreRatio: 0.85, capBull: 0.15, capDef: 0.45 },
   };
   const LEGACY_PROFILE_ALIAS = { V5_80: "V6_80", V5_85: "V6_85" };
   const SPLIT_ORDER_THRESHOLD_JPY = 15000000; // 1,500万円 liquidity split warning

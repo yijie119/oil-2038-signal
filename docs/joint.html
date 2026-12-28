@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#0f172a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="V6联合总控台" />
+<meta name="apple-mobile-web-app-title" content="联合实盘总控台" />
 <link rel="manifest" href="./manifest.json" />
 <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-<title>方案 A × 2038 V6 · 同屏联合实盘总控台</title>
+<title>方案 A × 2038-V7（Joint-V6）· 同屏联合实盘总控台</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -351,7 +351,7 @@
 </head>
 <body>
 <header class="topbar">
-  <h1>🎛️ 方案 A × 2038 <span class="vbadge">V6 总控台</span></h1>
+  <h1>🎛️ 方案 A × 2038-V7 <span class="vbadge">Joint-V6</span></h1>
   <div class="top-btns">
     <button class="icon-btn" id="btnSync" type="button">☁️ 同步</button>
     <button class="icon-btn" id="btnRefresh" type="button">🔄 刷新</button>
@@ -395,11 +395,11 @@
         <select id="selSaPreset"></select>
       </div>
       <div class="cfg-field">
-        <label for="selOilPreset">2038 档位</label>
+        <label for="selOilPreset">2038-V7 档位</label>
         <select id="selOilPreset"></select>
       </div>
       <div class="cfg-field">
-        <label for="selJointProfile">V6 零强卖配比</label>
+        <label for="selJointProfile">Joint-V6 配仓</label>
         <select id="selJointProfile">
           <option value="V6_80">80A+油(20→50%) 主推</option>
           <option value="V6_85">85A+油(15→45%) 大资金</option>
@@ -415,7 +415,7 @@
   <!-- Target Allocation Card -->
   <section class="card">
     <div class="card-hd">
-      <div class="card-title">🎯 V6 同户 4 资产目标配比</div>
+      <div class="card-title">🎯 Joint-V6 同户 4 资产目标配比</div>
       <div class="card-hint num" id="targetMetaHint">零强卖 · 池相对缓冲</div>
     </div>
     <div id="defBanner" class="def-banner num"></div>
@@ -811,7 +811,7 @@
           </div>
           <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;">
             <div><strong>2038 池相对缓冲</strong>：±${(plan.oilBand * 100).toFixed(1)}%</div>
-            <div style="color:var(--muted);">V6 防御池上限：${fmtPct(plan.joint.oilBudgetRatio, 0)}</div>
+            <div style="color:var(--muted);">Joint-V6 防御池上限：${fmtPct(plan.joint.oilBudgetRatio, 0)}</div>
           </div>
         </div>`;
     }
@@ -853,7 +853,7 @@
     $("logList").innerHTML = state.logs.length
       ? state.logs.map((l) => `
           <div class="log-item">
-            <div class="log-hd"><span>${l.date} · ${l.profile || "V6"}</span><span>余力 ${fmtInt(l.cashAfter)}円</span></div>
+            <div class="log-hd"><span>${l.date} · ${l.profile || "Joint-V6"}</span><span>余力 ${fmtInt(l.cashAfter)}円</span></div>
             ${(l.items || []).map((it) => `<div>
               <strong style="color:${it.side === "BUY" ? "var(--green)" : "var(--red)"};">${it.side === "BUY" ? "买" : "卖"} ${it.code}.T</strong>
               ${fmtInt(it.shares)}口 @ ${it.price}円
@@ -925,7 +925,7 @@
     if ((plan.saBlocked && !forceSA) || (plan.oilBlocked && !forceOil)) {
       banner.className = "status-banner warn";
       $("statusTitle").textContent = "⚠️ 部分信号尚未更新到最新收盘";
-      $("statusSub").textContent = `方案 A (${saSignal.asof_date}) · 2038 (${oilSignal.asof_date})，请先点右上角「刷新」或勾选试算。`;
+      $("statusSub").textContent = `方案 A (${saSignal.asof_date}) · 2038-V7 (${oilSignal.asof_date})，请先点右上角「刷新」或勾选试算。`;
     } else if (hasOrders) {
       banner.className = "status-banner act";
       const actParts = [];
@@ -936,7 +936,7 @@
     } else {
       banner.className = "status-banner calm";
       $("statusTitle").textContent = "✓ 今日无需下单，双引擎静默守候";
-      $("statusSub").textContent = `V6 防御池上限 ${fmtPct(plan.joint.oilBudgetRatio, 0)} · 绝不强卖方案 A · 休市/非调仓日安心持有。`;
+      $("statusSub").textContent = `Joint-V6 防御池上限 ${fmtPct(plan.joint.oilBudgetRatio, 0)} · 绝不强卖方案 A · 休市/非调仓日安心持有。`;
     }
 
     // Alerts for stale / cache
@@ -1305,7 +1305,7 @@
       const ch = oilSignal.presets[activeOilPresetKey()].live_indicators.channel;
       const stopPx = Math.round(ch.active_exit_px);
       const q = Math.max(0, state.positions["2038"] || 0);
-      const txt = `【V6 总控台 · 2038.T 逆指値参考 ${oilSignal.asof_date}】L${ch.active_exit_window} = ${stopPx}円（${q > 0 ? `持仓 ${q}口` : "参考线"}，收盘破位次日 09:15 清仓）`;
+      const txt = `【Joint-V6 总控台 · 2038-V7 逆指値参考 ${oilSignal.asof_date}】L${ch.active_exit_window} = ${stopPx}円（${q > 0 ? `持仓 ${q}口` : "参考线"}，收盘破位次日 09:15 清仓）`;
       try { await navigator.clipboard.writeText(txt); showToast(`🛡️ 已复制 2038 止损价 (${stopPx}円)`); } catch (_) { showToast("复制失败"); }
     });
 

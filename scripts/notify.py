@@ -20,14 +20,14 @@ STALE_ALERT_TRADING_DAYS = 3
 JOINT_PROFILES = {
     "V6_80": {
         "key": "V6_80",
-        "label": "V6 零强卖 80A + 油(20→50%)",
+        "label": "Joint-V6 零强卖 80A + 油(20→50%)",
         "core_ratio": 0.80,
         "cap_bull": 0.20,
         "cap_def": 0.50,
     },
     "V6_85": {
         "key": "V6_85",
-        "label": "V6 零强卖 85A + 油(15→45%)",
+        "label": "Joint-V6 零强卖 85A + 油(15→45%)",
         "core_ratio": 0.85,
         "cap_bull": 0.15,
         "cap_def": 0.45,
@@ -354,7 +354,7 @@ def build_message(
     # 1) Primary Headline & Core Engine Summary
     if (blockers and oil_action) or sa_rebal_blocked:
         if jt or sa_rebal_blocked:
-            lines = [f"⛔【方案 A × 2038 V6 联合信号阻断】{cur['asof_date']}"]
+            lines = [f"⛔【方案 A × 2038-V7 (Joint-V6) 联合信号阻断】{cur['asof_date']}"]
             if blockers and oil_action:
                 lines.append("⛔ 2038 信号日收盘价不完整，请先不要下单 2038.T")
             if sa_rebal_blocked:
@@ -368,9 +368,9 @@ def build_message(
             lines = [f"【方案 2038 V7 信号异常】{cur['asof_date']}", "⛔ 信号日收盘价不完整，请先不要下单"]
     elif jt and sa_rebal and oil_action:
         lines = [
-            f"⚡【方案 A × 2038 V6 同日双引擎联合调仓】{cur['asof_date']}",
+            f"⚡【方案 A × 2038-V7 (Joint-V6) 同日双引擎联合调仓】{cur['asof_date']}",
             f"双触发: 方案 A 切片 {jt['sa_tranche']} ({jt['sa_preset']}) + 2038-V7 ({ind['wave_stage']})",
-            f"2038-Std 原仓: {w_prev:.0f}% → {w_now:.0f}% | V6 同户联合目标: {_format_alloc_line(jt)}",
+            f"2038-Std 原仓: {w_prev:.0f}% → {w_now:.0f}% | Joint-V6 同户联合目标: {_format_alloc_line(jt)}",
             f"2038 通道: 突破H40={ch['high_enter']:.0f} / 离场{exit_lbl}{clx_lbl}{cyc_lbl}",
             "🧾 同户操作顺序: 先卖后买（日本特定口座自动触发年内 損益通算 抵税），切勿分开账户操作！",
         ]
@@ -405,37 +405,37 @@ def build_message(
         new_b = jt["oil_budget_ratio"] * 100
         if new_b > old_b:
             lines = [
-                f"🛡️【方案 A × 2038 V6 防御池自动扩充】{cur['asof_date']}",
+                f"🛡️【方案 A × 2038-V7 (Joint-V6) 防御池自动扩充】{cur['asof_date']}",
                 f"方案 A ({jt['sa_preset']}) 腾出现金至 {jt['cash_a']*100:.0f}% → 2038 预算上限由 {old_b:.0f}% 自动扩至 {new_b:.0f}%！",
-                f"当前 2038 状态: {ind['wave_stage']}（突破H40={ch['high_enter']:.0f} / 离场{exit_lbl}）",
-                f"V6 联合目标 ({jt['profile']['label']}): {_format_alloc_line(jt)}",
+                f"当前 2038-V7 状态: {ind['wave_stage']}（突破H40={ch['high_enter']:.0f} / 离场{exit_lbl}）",
+                f"Joint-V6 联合目标 ({jt['profile']['label']}): {_format_alloc_line(jt)}",
             ]
         else:
             lines = [
-                f"🔄【方案 A × 2038 V6 防御池自动收缩】{cur['asof_date']}",
+                f"🔄【方案 A × 2038-V7 (Joint-V6) 防御池自动收缩】{cur['asof_date']}",
                 f"方案 A ({jt['sa_preset']}) 恢复进攻 → 2038 预算上限由 {old_b:.0f}% 回落至 {new_b:.0f}%（零强卖方案 A）。",
-                f"V6 联合目标 ({jt['profile']['label']}): {_format_alloc_line(jt)}",
+                f"Joint-V6 联合目标 ({jt['profile']['label']}): {_format_alloc_line(jt)}",
             ]
     elif jt and sa_rebal:
         lines = [
-            f"🧭【方案 A × 2038 V6 方案 A 切片 {jt['sa_tranche']} 调仓日】{cur['asof_date']}",
+            f"🧭【方案 A × 2038-V7 (Joint-V6) 方案 A 切片 {jt['sa_tranche']} 调仓日】{cur['asof_date']}",
             f"今日仅方案 A ({jt['sa_preset']}) 调仓，2038-V7 维持 {ind['wave_stage']}（无需额外操作 2038）",
-            f"V6 同户目标 ({jt['profile']['label']}): {_format_alloc_line(jt)}",
+            f"Joint-V6 同户目标 ({jt['profile']['label']}): {_format_alloc_line(jt)}",
         ]
     elif sa_stale_outage and (jt or sa_prev_today):
         ref = jt or sa_prev_today
         lines = [
-            f"⚠️【方案 A × 2038 V6 跨源数据滞后提醒】{cur['asof_date']}",
+            f"⚠️【方案 A × 2038-V7 (Joint-V6) 跨源数据滞后提醒】{cur['asof_date']}",
             f"⚠️ 方案 A 公开信号已滞后 {ref['sa_behind']} 个交易日（最新 {ref['sa_asof']}），请检查 scheme-a-signal 定时任务！",
         ]
     elif sa_error:
         lines = [
-            f"⚠️【方案 A × 2038 V6 跨源拉取异常】{cur['asof_date']}（今日 2038-Std 维持 {w_now:.0f}%）",
+            f"⚠️【方案 A × 2038-V7 (Joint-V6) 跨源拉取异常】{cur['asof_date']}（今日 2038-Std 维持 {w_now:.0f}%）",
         ]
     else:
         lines = [f"【方案 2038 V7 数据/折溢价提醒】{cur['asof_date']}（今日 2038-Std 目标维持 {w_now:.0f}%）"]
 
-    # 2) V6 Joint Execution Guardrails & Defense-Pool Overlay (always shown when sa_cur is loaded)
+    # 2) Joint-V6 Execution Guardrails & Defense-Pool Overlay (always shown when sa_cur is loaded)
     if jt is not None:
         prof = jt["profile"]
         budget_pct = jt["oil_budget_ratio"] * 100
@@ -450,14 +450,14 @@ def build_message(
             or prev_joint_oil_w > 1e-4
         )
 
-        # Show concise V6 joint summary if not already printed in headline block
+        # Show concise Joint-V6 summary if not already printed in headline block
         if not (sa_rebal or defense_changed or sa_rebal_blocked or sa_stale_outage):
             exp_note = (
                 f"防御池已扩至 {budget_pct:.0f}%（方案 A 现金 {jt['cash_a']*100:.0f}%）"
                 if jt["is_defense_expanded"]
                 else f"常规油池上限 {budget_pct:.0f}%（方案 A 持仓 {jt['sum_sa_raw']*100:.0f}%）"
             )
-            lines.append(f"🔗 V6 联合映射 ({prof['key']} · {jt['sa_preset']}): {exp_note} → 同户 2038 目标 {oil_joint_pct:.1f}%")
+            lines.append(f"🔗 Joint-V6 联合映射 ({prof['key']} · {jt['sa_preset']}): {exp_note} → 同户 2038 目标 {oil_joint_pct:.1f}%")
             lines.append(f"🎯 同户 4 资产目标: {_format_alloc_line(jt)}")
 
         # Strict Zero-Forced-Sell Guardrail whenever 2038 has an active trade on a non-Scheme-A day
@@ -465,7 +465,7 @@ def build_message(
             next_sa = jt["sa_next_event"]
             next_hint = f"（下次方案 A 调仓: {next_sa['date']} 切片{next_sa['tranche']}）" if next_sa else ""
             lines.append(
-                f"🔒 V6 零强卖护栏: 今日非方案 A 切片日{next_hint}，只用同户闲置现金交易 2038.T，严禁强卖方案 A！"
+                f"🔒 Joint-V6 零强卖护栏: 今日非方案 A 切片日{next_hint}，只用同户闲置现金交易 2038.T，严禁强卖方案 A！"
             )
 
         # >= 1,500万 JPY Split-Order Liquidity Guardrail for 2038.T
@@ -501,13 +501,13 @@ def build_message(
 
     derived_cockpit = _derive_cockpit_url(pages_url, cockpit_url)
     if (jt is not None or sa_rebal_blocked or sa_error) and derived_cockpit:
-        lines.append(f"🎛️ 打开 V6 联合实盘总控台: {derived_cockpit}")
+        lines.append(f"🎛️ 打开 Joint-V6 联合实盘总控台: {derived_cockpit}")
     if pages_url:
         lines.append(f"打开手机计算器: {pages_url}")
     return "\n".join(lines)
 
 
-def build_webhook_payload(hook_url: str, msg: str, title: str = "方案 A × 2038 V6 提醒") -> dict:
+def build_webhook_payload(hook_url: str, msg: str, title: str = "方案 A × 2038-V7 (Joint-V6) 提醒") -> dict:
     """Build webhook JSON payload compatible with Discord, Slack, Feishu, WeCom, DingTalk, and generic hooks."""
     low = (hook_url or "").lower()
     if "open.feishu.cn" in low or "open.larksuite.com" in low:
@@ -537,7 +537,7 @@ def _parse_account_jpy(raw: str | None) -> float:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Send Scheme 2038 V7 + Scheme A V6 joint webhook alerts.")
+    ap = argparse.ArgumentParser(description="Send Scheme 2038-V7 + Scheme A Joint-V6 webhook alerts.")
     ap.add_argument("--current", required=True, help="Current oil-2038 signal_latest.json")
     ap.add_argument("--previous", help="Previous oil-2038 signal_latest.json")
     ap.add_argument("--sa-url", default=(os.environ.get("SCHEME_A_URL") or DEFAULT_SA_URL), help="Scheme A public JSON URL (or 'off')")
@@ -548,7 +548,7 @@ def main() -> None:
     ap.add_argument("--sa-preset", default=(os.environ.get("SCHEME_A_PRESET") or "A_1579"), help="A_1579, A_1458, or C_1321")
     ap.add_argument("--account-jpy", type=float, default=_parse_account_jpy(os.environ.get("ACCOUNT_JPY")), help="Optional total account JPY for exact >= 15M split alert")
     ap.add_argument("--pages-url", default=(os.environ.get("PAGES_URL") or ""), help="Oil PWA URL")
-    ap.add_argument("--cockpit-url", default=(os.environ.get("COCKPIT_URL") or ""), help="V6 joint cockpit URL")
+    ap.add_argument("--cockpit-url", default=(os.environ.get("COCKPIT_URL") or ""), help="Joint-V6 cockpit URL")
     ap.add_argument("--dry-run", action="store_true", help="Print notification text without sending webhook")
     a = ap.parse_args()
 
@@ -593,7 +593,7 @@ def main() -> None:
     elif not hook:
         print("::warning::NOTIFY_WEBHOOK 未设置，下面这条提醒没有发出去：" + msg.replace("\n", " / "))
     else:
-        title = "方案 A × 2038 V6 联合提醒" if sa_cur is not None else "方案2038 V7 提醒"
+        title = "方案 A × 2038-V7 (Joint-V6) 联合提醒" if sa_cur is not None else "方案2038 V7 提醒"
         body = json.dumps(build_webhook_payload(hook, msg, title=title), ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             hook,

@@ -560,7 +560,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>方案 A × 2038-V7 · V6 零强卖联合收益交互模拟器</title>
+<title>方案 A × 2038-V7 · Joint-V6 零强卖联合收益交互模拟器</title>
 <style>
   :root {
     --bg: #f8fafc;
@@ -771,12 +771,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <div class="wrap">
   <div class="top">
     <div class="brand">
-      <h1>方案 A × 2038-V7 · V6 联合收益交互模拟器</h1>
-      <p>8 轮深度迭代 V6（池相对缓冲 + 50% 防御顶，vs 旧 V5 显著 p=0.004）· 24.8年(02–26) & 12.6年真实NAV · 零依赖离线可用</p>
+      <h1>方案 A × 2038-V7 · Joint-V6 联合收益交互模拟器</h1>
+      <p>内层最新 2038-V7 + 外层 Joint-V6 零强卖防御池（vs 旧 Joint-V5 显著 p=0.004）· 24.8年(02–26) & 12.6年真实NAV · 零依赖离线可用</p>
     </div>
     <div class="top-actions">
-      <a class="chip-link" href="./joint.html">🎛️ V6 联合总控台</a>
-      <a class="chip-link" href="./index.html">⚡ 纯 2038 助手</a>
+      <a class="chip-link" href="./joint.html">🎛️ Joint-V6 总控台</a>
+      <a class="chip-link" href="./index.html">⚡ 纯 2038-V7 助手</a>
       <a class="chip-link" href="./returns.html">纯 2038 收益</a>
       <a class="chip-link" href="https://github.com/yijie119/oil-2038-signal" target="_blank" rel="noopener">GitHub</a>
       <button id="theme-btn" class="theme-btn" type="button">深色</button>
@@ -787,11 +787,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <!-- Strategy & View Bar -->
     <div class="ctrl-row">
       <div id="preset-bar" class="seg">
-        <button data-preset="V6_80" class="btn">🏆 V6 80A (STD)</button>
-        <button data-preset="V6_80W" class="btn">🛡️ V6-W 80A (周频)</button>
-        <button data-preset="V6_85" class="btn">💎 V6 85A (大资金)</button>
-        <button data-preset="V6_2D" class="btn">🎯 V6-2D (抗假突破)</button>
-        <button data-preset="V5_80" class="btn">V5 旧版 80A</button>
+        <button data-preset="V6_80" class="btn">🏆 Joint-V6 80A (STD)</button>
+        <button data-preset="V6_80W" class="btn">🛡️ Joint-V6-W (周频)</button>
+        <button data-preset="V6_85" class="btn">💎 Joint-V6 85A (大资金)</button>
+        <button data-preset="V6_2D" class="btn">🎯 Joint-V6-2D (抗假突破)</button>
+        <button data-preset="V5_80" class="btn">Joint-V5 旧版</button>
         <button data-preset="SA100" class="btn">100% 方案 A</button>
       </div>
       <div id="view-bar" class="seg">
@@ -882,7 +882,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <div class="legend">
         <span id="legend-line" style="display:inline-flex;gap:11px;align-items:center;">
-          <span class="leg-item"><span id="leg-main-sw" class="sw-line"></span><span id="leg-main-txt">V6 80A</span></span>
+          <span class="leg-item"><span id="leg-main-sw" class="sw-line"></span><span id="leg-main-txt">Joint-V6 80A</span></span>
           <span class="leg-item"><span class="sw-dash"></span><span id="leg-ref-txt">100% 方案 A</span></span>
         </span>
         <span id="legend-bar" style="display:none;gap:11px;align-items:center;">
@@ -897,7 +897,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 6-Strategy Side-by-Side Comparison Table -->
   <div class="panel" style="padding:12px 14px;gap:8px;">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;flex-wrap:wrap;gap:6px;">
-      <strong>当前窗口与本金 · V6 迭代前沿 vs V5 旧版 / 方案 A 横向对比（点击任意行切换曲线）</strong>
+      <strong>当前窗口与本金 · Joint-V6 迭代前沿 vs 旧 Joint-V5 / 方案 A 横向对比（点击任意行切换曲线）</strong>
       <span id="cmp-scope" class="mono" style="font-size:12px;color:var(--muted);">本金 100万 · 全周期 24.8年</span>
     </div>
     <div class="cmp-wrap">
@@ -920,8 +920,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   </div>
 
   <div class="foot">
-    <span>口径：1579/1545/314A 摩擦 0.05%，2038 摩擦 0.10%，日本特定口座 20.315% 移动平均计税 + 同户年内损益通算 + 期末清仓税。</span>
-    <span>实盘请在同一券商账户开启 PWA「搭方案 A 零强卖联合模式 (V6)」· 历史回测不构成未来收益保证</span>
+    <span>口径：1579/1545/314A 摩擦 0.05%，2038-V7 摩擦 0.10%，日本特定口座 20.315% 移动平均计税 + 同户年内损益通算 + 期末清仓税。</span>
+    <span>实盘请在同一券商账户使用「方案 A × 2038-V7（Joint-V6）同屏联合总控台」· 历史回测不构成未来收益保证</span>
   </div>
 </div>
 
@@ -929,12 +929,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 const DATA = __DATA_JSON__;
 
 const PRESETS = {
-  V6_80:  { label: 'V6 零强卖 80A+油(20→50%)', short: 'V6 80A (STD)',    tag: '均衡主推·突破20%', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c1', maxOil: 0.50, bullOil: 0.20, ordInfo: '~40笔/年' },
-  V6_80W: { label: 'V6-W 周频 80A+油(20→50%)', short: 'V6-W 80A (周频)', tag: '24.8y最高Sh 0.88', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c2', maxOil: 0.50, bullOil: 0.20, ordInfo: '~38笔/年' },
-  V6_85:  { label: 'V6 零强卖 85A+油(15→45%)', short: 'V6 85A (大资金)', tag: '大资金·高核心',     ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c3', maxOil: 0.45, bullOil: 0.15, ordInfo: '~39笔/年' },
-  V6_2D:  { label: 'V6-2D 抗假突破 80A(20→50%)', short: 'V6-2D 80A',     tag: '2日确认·08正冲',   ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c4', maxOil: 0.50, bullOil: 0.20, ordInfo: '~39笔/年' },
-  V5_80:  { label: 'V5 旧版 80A+油(20→45%)',   short: 'V5 旧版 80A',     tag: '迭代前对照',       ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c5', maxOil: 0.45, bullOil: 0.20, ordInfo: '~35笔/年' },
-  SA100:  { label: '100% 方案 A (基准)',        short: '100% 方案 A',     tag: '纯核心对照组',     ref: 'V6_80', refLabel: 'V6 80A (STD)', colorVar: '--c6', maxOil: 0.00, bullOil: 0.00, ordInfo: '~21笔/年' }
+  V6_80:  { label: 'Joint-V6 零强卖 80A+油(20→50%)', short: 'Joint-V6 80A',    tag: '均衡主推·突破20%', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c1', maxOil: 0.50, bullOil: 0.20, ordInfo: '~40笔/年' },
+  V6_80W: { label: 'Joint-V6-W 周频 80A+油(20→50%)', short: 'Joint-V6-W 周频', tag: '24.8y最高Sh 0.88', ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c2', maxOil: 0.50, bullOil: 0.20, ordInfo: '~38笔/年' },
+  V6_85:  { label: 'Joint-V6 零强卖 85A+油(15→45%)', short: 'Joint-V6 85A',    tag: '大资金·高核心',     ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c3', maxOil: 0.45, bullOil: 0.15, ordInfo: '~39笔/年' },
+  V6_2D:  { label: 'Joint-V6-2D 抗假突破 80A(20→50%)', short: 'Joint-V6-2D',   tag: '2日确认·08正冲',   ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c4', maxOil: 0.50, bullOil: 0.20, ordInfo: '~39笔/年' },
+  V5_80:  { label: 'Joint-V5 旧版 80A+油(20→45%)',   short: 'Joint-V5 旧版',   tag: '迭代前对照',       ref: 'SA100', refLabel: '100% 方案 A', colorVar: '--c5', maxOil: 0.45, bullOil: 0.20, ordInfo: '~35笔/年' },
+  SA100:  { label: '100% 方案 A (基准)',              short: '100% 方案 A',     tag: '纯核心对照组',     ref: 'V6_80', refLabel: 'Joint-V6 80A', colorVar: '--c6', maxOil: 0.00, bullOil: 0.00, ordInfo: '~21笔/年' }
 };
 
 const RANGES = {
@@ -1092,7 +1092,7 @@ function updateUI(sl) {
   const liqEl = $('liq-hint');
   if (peakOilMan >= 1500) {
     liqEl.style.display = 'block';
-    liqEl.textContent = `💡 流动性提示：本金 ${state.capital}万円在 ${sl.p.short} 极端防御扩充时，2038 单边最大油仓约 ${Math.round(peakOilMan).toLocaleString('en-US')}万円（超 1,500万阈值），建议分 2–3 笔挂限价单，或切至 💎 V6 85A。`;
+    liqEl.textContent = `💡 流动性提示：本金 ${state.capital}万円在 ${sl.p.short} 极端防御扩充时，2038 单边最大油仓约 ${Math.round(peakOilMan).toLocaleString('en-US')}万円（超 1,500万阈值），建议分 2–3 笔挂限价单，或切至 💎 Joint-V6 85A。`;
   } else {
     liqEl.style.display = 'none';
   }

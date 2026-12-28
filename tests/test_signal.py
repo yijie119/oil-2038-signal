@@ -325,7 +325,7 @@ def test_v6_joint_notify_non_sa_day_zero_forced_sell_and_split_order(tmp_path: P
         oil_breakout, None, pages_url="https://yijie119.github.io/oil-2038-signal/", sa_cur=sa_def
     )
     assert msg_hint is not None
-    assert "V6 零强卖护栏" in msg_hint
+    assert "Joint-V6 零强卖护栏" in msg_hint
     assert "严禁强卖方案 A" in msg_hint
     assert "同户 2038 目标 50.0%" in msg_hint
     assert "3,000 万円" in msg_hint

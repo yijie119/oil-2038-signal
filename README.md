@@ -60,19 +60,19 @@
 - `docs/index.html` & `docs/logic.js`：移动端离线 PWA 实盘助手——内置 **6 阶段 V7 对称包络大浪雷达、实时 5 门槛价格阶梯（含 SMA200 牛熊线）、一键复制 SBI/乐天 逆指値参考价条、近 60 日动态通道 SVG 小图、极端行情压力模拟 & 盘口微结构舱、`scheme-a-signal` 卫星配比助手、特定口座年度税金统计、精确 1 口呼値计算器、本机与私有 Secret Gist 跨端同步**。
 - `docs/scheme_2038_logic_flowchart_a4_{OIL_STD,OIL_AGG,OIL_WEEKLY,OIL_SNIPER}.png`：四档 200 DPI A4 竖版逻辑与实盘操作全流程图。
 - `docs/backtest_preview.html`：纯前端零依赖交互式 12.6 年净值与每日持仓回测图（含 V7 四档 + V5 参照 + 买入持有）。
-- `docs/joint.html` & `docs/joint_logic.js`：**方案 A × 2038 V6 同屏联合实盘总控台**——合并拉取 `scheme-a-signal` 与 `oil-2038-signal` 双公开信号（支持离线缓存），一键输出 4 资产零强卖精确挂单清单、≥ 1,500 万円大额拆单提示、一键记账与日本特定口座年度 4 资产损益通算省税看板（在线入口：<https://yijie119.github.io/oil-2038-signal/joint.html>）。
-- `docs/joint_returns.html`：方案 A × 2038 V6 联合收益与防御池动态交互图（<https://yijie119.github.io/oil-2038-signal/joint_returns.html>）。
-- `scripts/notify.py`：每日自动推送 **V6 联合防错 Webhook 提醒**——自动感知方案 A 防御池扩容/收缩（`20%↔50%`）、同日双引擎联合调仓（提醒先卖后买触发特定口座损益通算）、非方案 A 切片日严禁强卖方案 A 护栏、2038 突破/周中锁利/逆指値急救止损、≥ 1,500 万円大额流动性拆单提醒，以及跨源滞后/阻断告警（原生兼容 Discord / Slack / 飞书 / 企业微信 / 钉钉 / 通用 Webhook）。
+- `docs/joint.html` & `docs/joint_logic.js`：**方案 A × 2038-V7（Joint-V6 联合配仓）同屏实盘总控台**——底层采用最新 `2038-V7` 与 `scheme-a-signal` 双公开信号（支持离线缓存），外层以 `Joint-V6` 零强卖动态防御池一键输出 4 资产精确挂单清单、≥ 1,500 万円大额拆单提示、一键记账与日本特定口座年度 4 资产损益通算省税看板（在线入口：<https://yijie119.github.io/oil-2038-signal/joint.html>）。
+- `docs/joint_returns.html`：方案 A × 2038-V7（Joint-V6）联合收益与防御池动态交互图（<https://yijie119.github.io/oil-2038-signal/joint_returns.html>）。
+- `scripts/notify.py`：每日自动推送 **Joint-V6 × 2038-V7 联合防错 Webhook 提醒**——自动感知方案 A 防御池扩容/收缩（`20%↔50%`）、同日双引擎联合调仓（提醒先卖后买触发特定口座损益通算）、非方案 A 切片日严禁强卖方案 A 护栏、2038-V7 突破/周中锁利/逆指値急救止损、≥ 1,500 万円大额流动性拆单提醒，以及跨源滞后/阻断告警（原生兼容 Discord / Slack / 飞书 / 企业微信 / 钉钉 / 通用 Webhook）。
 
 ---
 
-## 四、本地运行、V6 Webhook 推送配置与测试
+## 四、本地运行、Joint-V6 Webhook 推送配置与测试
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 # 1) 更新最新公开信号（联网拉取野村官方 NAV + 2038.T）
 .venv/bin/python scripts/update_signal.py
-# 2) 本地预览 V6 联合防错告警文案（不发送 Webhook）
+# 2) 本地预览 Joint-V6 × 2038-V7 联合防错告警文案（不发送 Webhook）
 .venv/bin/python scripts/notify.py --current docs/signal_latest.json --dry-run
 # 3) 终端计算器试算
 .venv/bin/python scripts/signal_cli.py --cash 1000000 --init
@@ -85,8 +85,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   - `NOTIFY_WEBHOOK`：Discord / Slack / 飞书 / 企业微信 / 钉钉等 Webhook 地址。
   - `ACCOUNT_JPY`（选填，完全保密不入库）：特定口座总资金（如 `40000000`），设置后当 2038 预估规模 ≥ `1,500 万円` 时自动附带精确分批拆单提醒。
 - **Variables**（可选，均有默认值）：
-  - `JOINT_PROFILE`：`V6_80`（默认，`80A+油20→50%`）或 `V6_85`（`85A+油15→45%`）。
+  - `JOINT_PROFILE`：`V6_80`（默认，Joint-V6 `80A+油20→50%`）或 `V6_85`（Joint-V6 `85A+油15→45%`）。
   - `SCHEME_A_PRESET`：`A_1579`（默认）、`A_1458` 或 `C_1321`。
-  - `SCHEME_A_URL`：默认自动拉取 `https://yijie119.github.io/scheme-a-signal/signal_latest.json`（填 `off` 可切回纯 2038 提醒）。
+  - `SCHEME_A_URL`：默认自动拉取 `https://yijie119.github.io/scheme-a-signal/signal_latest.json`（填 `off` 可切回纯 2038-V7 提醒）。
 
 > **重要风控提醒**：`2038.T` 为野村欧洲金融发行的无担保杠杆 ETN，**满期偿还日为 2033-02-07**，不适用新 NISA；请务必在 `09:15–11:00 JST` 核对实时 iNAV 乖离 `<= ±3%` 后按实时板价挂指値单（切勿隔夜盲挂昨收价），绝不使用成行单与信用取引。
