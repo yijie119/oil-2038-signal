@@ -1,0 +1,169 @@
+{
+  "source_url": "https://yijie119.github.io/scheme-a-signal/signal_latest.json",
+  "asof_date": "2026-12-28",
+  "last_tokyo_date": "2026-12-25",
+  "generated_at_jst": "2026-12-28 11:17 JST",
+  "calendar": {
+    "cur_month": "2026-12",
+    "today_td_num": 20,
+    "is_tse_open_today": true,
+    "today_weekday": "周一",
+    "is_tranche_a_day": false,
+    "is_tranche_b_day": false,
+    "tranche_b_label": "2026-12 第10交易日收盘 (本月切片B)"
+  },
+  "rebal_schedule": [
+    {
+      "date": "2026-11-02",
+      "tranche": "A",
+      "signal_date": "2026-10-30"
+    },
+    {
+      "date": "2026-11-17",
+      "tranche": "B",
+      "signal_date": "2026-11-16"
+    },
+    {
+      "date": "2026-12-01",
+      "tranche": "A",
+      "signal_date": "2026-11-30"
+    },
+    {
+      "date": "2026-12-15",
+      "tranche": "B",
+      "signal_date": "2026-12-14"
+    },
+    {
+      "date": "2027-01-04",
+      "tranche": "A",
+      "signal_date": "2026-12-30"
+    },
+    {
+      "date": "2027-01-19",
+      "tranche": "B",
+      "signal_date": "2027-01-18"
+    },
+    {
+      "date": "2027-02-01",
+      "tranche": "A",
+      "signal_date": "2027-01-29"
+    },
+    {
+      "date": "2027-02-16",
+      "tranche": "B",
+      "signal_date": "2027-02-15"
+    },
+    {
+      "date": "2027-03-01",
+      "tranche": "A",
+      "signal_date": "2027-02-26"
+    },
+    {
+      "date": "2027-03-15",
+      "tranche": "B",
+      "signal_date": "2027-03-12"
+    },
+    {
+      "date": "2027-04-01",
+      "tranche": "A",
+      "signal_date": "2027-03-31"
+    },
+    {
+      "date": "2027-04-15",
+      "tranche": "B",
+      "signal_date": "2027-04-14"
+    }
+  ],
+  "tse_closed_weekdays": [
+    "2026-11-23",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-11",
+    "2027-02-11",
+    "2027-02-23",
+    "2027-03-22",
+    "2027-04-29",
+    "2027-05-03",
+    "2027-05-04",
+    "2027-05-05",
+    "2027-07-19",
+    "2027-08-11",
+    "2027-09-20",
+    "2027-09-23",
+    "2027-10-11",
+    "2027-11-03",
+    "2027-11-23",
+    "2027-12-31",
+    "2028-01-03",
+    "2028-01-10"
+  ],
+  "warnings": [],
+  "presets": {
+    "A_1579": {
+      "label": "方案 A · 标准版 (1579 + 1545 + 314A)",
+      "mode": "A",
+      "assets": [
+        "1579",
+        "1545",
+        "314A"
+      ],
+      "is_rebal_today": false,
+      "blockers": [],
+      "target_weights": {
+        "1579": 0.0,
+        "1545": 0.0,
+        "314A": 0.0
+      },
+      "target_cash": 1.0,
+      "tranche_a": {
+        "signal_date": "2026-11-30"
+      },
+      "tranche_b": {
+        "signal_date": "2026-12-14"
+      }
+    },
+    "A_1458": {
+      "label": "方案 A · 300万+版 (1458 + 1545 + 314A)",
+      "mode": "A",
+      "assets": [
+        "1458",
+        "1545",
+        "314A"
+      ],
+      "is_rebal_today": false,
+      "blockers": [],
+      "target_weights": {
+        "1458": 0.0,
+        "1545": 0.0,
+        "314A": 0.0
+      },
+      "target_cash": 1.0,
+      "tranche_a": {
+        "signal_date": "2026-11-30"
+      },
+      "tranche_b": {
+        "signal_date": "2026-12-14"
+      }
+    },
+    "C_1321": {
+      "label": "方案 C · NISA零杠杆 (1321 + 1545 + 314A)",
+      "mode": "C",
+      "assets": [
+        "1321",
+        "1545",
+        "314A"
+      ],
+      "is_rebal_today": false,
+      "blockers": [],
+      "target_weights": {
+        "1321": 0.5,
+        "1545": 0.0,
+        "314A": 0.0
+      },
+      "target_cash": 0.5,
+      "tranche_a": {
+        "signal_date": "2026-11-30"
+      }
+    }
+  }
+}
