@@ -74,5 +74,36 @@ def test_pwa_index_contains_joint_mode_hooks():
         'planJointOrders',
         'JOINT_PROFILES',
         './joint_returns.html',
+        './joint.html',
     ):
         assert token in html, f"Missing expected PWA joint token: {token}"
+
+
+def test_joint_cockpit_html_and_links():
+    cockpit = ROOT / "docs" / "joint.html"
+    engine = ROOT / "docs" / "joint_logic.js"
+    assert cockpit.exists()
+    assert engine.exists()
+    raw = cockpit.read_text(encoding="utf-8")
+    # Zero external CDN stylesheets or scripts
+    assert not re.search(r'<script[^>]+src="https?://', raw, re.I)
+    assert not re.search(r'<link[^>]+href="https?://', raw, re.I)
+    for token in (
+        './joint_logic.js',
+        'https://yijie119.github.io/scheme-a-signal/signal_latest.json',
+        'id="selSaPreset"',
+        'id="selOilPreset"',
+        'id="selJointProfile"',
+        'id="allocBar"',
+        'id="ordersContainer"',
+        'id="taxOffsetStrip"',
+        'id="splitWarnStrip"',
+        'id="taxKpis"',
+        'id="btnRecordModal"',
+        'computeUnifiedTaxSummary',
+        'planCockpitOrders',
+    ):
+        assert token in raw, f"Missing expected cockpit token: {token}"
+    jr_raw = (ROOT / "docs" / "joint_returns.html").read_text(encoding="utf-8")
+    assert './joint.html' in jr_raw
+
