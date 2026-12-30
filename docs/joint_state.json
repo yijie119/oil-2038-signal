@@ -1,13 +1,13 @@
 {
   "source_url": "https://yijie119.github.io/scheme-a-signal/signal_latest.json",
-  "asof_date": "2026-12-28",
-  "last_tokyo_date": "2026-12-25",
-  "generated_at_jst": "2026-12-28 11:17 JST",
+  "asof_date": "2026-12-30",
+  "last_tokyo_date": "2026-12-29",
+  "generated_at_jst": "2026-12-30 10:53 JST",
   "calendar": {
     "cur_month": "2026-12",
-    "today_td_num": 20,
+    "today_td_num": 22,
     "is_tse_open_today": true,
-    "today_weekday": "周一",
+    "today_weekday": "周三",
     "is_tranche_a_day": false,
     "is_tranche_b_day": false,
     "tranche_b_label": "2026-12 第10交易日收盘 (本月切片B)"
