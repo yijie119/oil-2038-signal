@@ -55,7 +55,8 @@
 
 - `research/backtest.py`：V7 因果零未来函数、特定口座 20.315% 移动平均税制回测引擎（含 V6 `SMA(20>100)` 同频共振、V7 对称 `SMA200` 包络、`weekly_risk_gtc` 周频日度全风控、`risk_scorecard()` 与 `wave_ledger()`）。
 - `research/redteam.py` & `research/redteam_summary.json`：16 轮机构级红队压力测试（CSCV PBO、诚实 `N=95` PSR/DSR、5,000 次 Hansen SPA、Walk-Forward、滚动胜率 & 10,000 路径蒙特卡洛、2.00% 极端成本前沿、405 日 OHLC 插针与日本年末损出し实证、`scheme-a-signal` 真实协同）。
-- `research/RESULTS.md` & `reports/方案2038_原油2倍做多择时与风控策略定稿手册.md` + `reports/charts/chart{1..4}_*.png`（4 张 300 DPI 高清中文图表）。
+- `research/dsr_orthogonality_audit.py` & `research/dsr_orthogonality_summary.json`：**全面 DSR 与六维度正交检验引擎**（含有效独立试验 $N_{\text{eff}}$、Lo 自相关修正、月频消零膨胀 DSR、MinTRL、Székely-Rizzo 非线性距离相关置换检验、双向 Newey-West HAC 正交回归 Alpha、Meucci PCA 独立赌注数 `ENB`、Huberman-Kandel Spanning F 检验与 2,000 次块自助法夏普扩张检验），输出 `reports/方案A与2038_V7_全面DSR与正交检验审计报告.md` 与 `reports/charts/chart{5,6}_*.png`。
+- `research/RESULTS.md` & `reports/方案2038_原油2倍做多择时与风控策略定稿手册.md` + `reports/charts/chart{1..6}_*.png`（6 张 300 DPI 高清中文图表）。
 - `scripts/update_signal.py`：每日自动拉取野村官方 NAV 与 `2038.T` / `2039.T`，输出零隐私 V7 公开信号 `docs/signal_latest.json`（`schema_version: 7`，含对称 `SMA200` 包络、阶段 4 战飙线、周频 `risk_trim`/`emergency_stop` 状态与近 60 日动态通道）。
 - `docs/index.html` & `docs/logic.js`：移动端离线 PWA 实盘助手——内置 **6 阶段 V7 对称包络大浪雷达、实时 5 门槛价格阶梯（含 SMA200 牛熊线）、一键复制 SBI/乐天 逆指値参考价条、近 60 日动态通道 SVG 小图、极端行情压力模拟 & 盘口微结构舱、`scheme-a-signal` 卫星配比助手、特定口座年度税金统计、精确 1 口呼値计算器、本机与私有 Secret Gist 跨端同步**。
 - `docs/scheme_2038_logic_flowchart_a4_{OIL_STD,OIL_AGG,OIL_WEEKLY,OIL_SNIPER}.png`：四档 200 DPI A4 竖版逻辑与实盘操作全流程图。
